@@ -21,6 +21,10 @@ import MyReportsPage from '../features/portal/customer/MyReportsPage.jsx'
 import MyProfilePage from '../features/portal/customer/MyProfilePage.jsx'
 import ReportsPage from '../features/reports/ReportsPage.jsx'
 import CommunityPage from '../features/community/CommunityPage.jsx'
+import AiIntentsPage from '../features/ai/AiIntentsPage.jsx'
+import AiToolsPage from '../features/ai/AiToolsPage.jsx'
+import AiToolEditorPage from '../features/ai/AiToolEditorPage.jsx'
+import IntentFlowBuilderPage from '../features/ai/IntentFlowBuilderPage.jsx'
 import NotFoundPage from '../components/common/NotFoundPage.jsx'
 import LoginPage from '../features/auth/LoginPage.jsx'
 import RequireAuth from './RequireAuth.jsx'
@@ -53,6 +57,10 @@ export const router = createBrowserRouter([
       { path: 'users', element: gated('USERS', <UserListPage />) },
       { path: 'reports', element: gated('REPORTS', <ReportsPage />) },
       { path: 'community', element: gated('COMMUNITIES', <CommunityPage />) },
+      { path: 'ai/intents', element: gated('SETTINGS', <AiIntentsPage />) },
+      { path: 'ai/tools', element: gated('SETTINGS', <AiToolsPage />) },
+      { path: 'ai/tools/:id', element: gated('SETTINGS', <AiToolEditorPage />) },
+      { path: 'ai/flow-builder', element: gated('SETTINGS', <IntentFlowBuilderPage />) },
       { path: 'doctor/schedule', element: gated('DOCTOR_PORTAL', <DoctorSchedulePage />) },
       { path: 'doctor/appointments/:appointmentId', element: gated('DOCTOR_PORTAL', <DoctorAppointmentPage />) },
       { path: 'doctor/patients', element: gated('DOCTOR_PORTAL', <DoctorPatientsPage />) },

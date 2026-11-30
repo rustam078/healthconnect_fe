@@ -1,0 +1,106 @@
+import { useState } from 'react'
+import { Row, Col, Card, Button, Typography, Tag, Empty } from 'antd'
+import { PlusOutlined } from '@ant-design/icons'
+import TypedStepEditor, { TYPE_LABEL } from './TypedStepEditor.jsx'
+
+const TYPE_COLOR = { COLLECT: '#1677ff', SELECT: '#722ed1', TOOL: '#52c41a', CONFIRM: '#fa8c16', RESPOND: '#8c8c8c' }
+
+function stepLabel(s) {
+  if (s.type === 'TOOL') return s.tool || 'tool'
+  if (s.type === 'COLLECT') return s.slot || 'collect'
+  if (s.type === 'SELECT') return s.saveAs || 'select'
+  if (s.type === 'CONFIRM') return 'confirm'
+  if (s.type === 'RESPOND') return (s.message || 'reply').slice(0, 24)
+  return s.type
+}
+
+// Slots available to steps BEFORE index i (COLLECT.slot + SELECT.saveAs), and prior TOOL step ids (whose
+// output a STEP_OUTPUT reference can read). These drive the editor's slot / step pickers.
+const slotsBefore = (steps, i) =>
+  steps.slice(0, i).map((s) => (s.type === 'COLLECT' ? s.slot : s.type === 'SELECT' ? s.saveAs : null)).filter(Boolean)
+const stepsBefore = (steps, i) =>
+  steps.slice(0, i).filter((s) => s.type === 'TOOL' && s.id).map((s) => s.id)
+
+const NEW_STEP = { id: '', type: 'COLLECT', required: true }
+
+// Two-pane builder for the typed flow: LEFT clickable step list (run order), RIGHT the editor. Arrows
+// reorder; the list order IS the run order.
+export default function TypedFlowBuilder({ steps, onChange, tools }) {
+  const [selected, setSelected] = useState(steps.length ? 0 : null)
+
+  const update = (i, step) => onChange(steps.map((s, idx) => (idx === i ? step : s)))
+  const move = (i, dir) => {
+    const j = i + dir
+    if (j < 0 || j >= steps.length) return
+    const next = [...steps]
+    ;[next[i], next[j]] = [next[j], next[i]]
+    onChange(next)
+    setSelected(j)
+  }
+  const remove = (i) => {
+    onChange(steps.filter((_, idx) => idx !== i))
+    setSelected(steps.length > 1 ? Math.max(0, i - 1) : null)
+  }
+  const add = () => {
+    onChange([...steps, { ...NEW_STEP, id: `step_${steps.length + 1}` }])
+    setSelected(steps.length)
+  }
+
+  return (
+    <Row gutter={16}>
+      <Col xs={24} md={9}>
+        <Typography.Text type="secondary" style={{ fontSize: 12 }}>STEPS · {steps.length}</Typography.Text>
+        <div style={{ marginTop: 8, maxHeight: 520, overflow: 'auto' }}>
+          {steps.length === 0 && <Empty description="No steps" style={{ margin: '16px 0' }} />}
+          {steps.map((s, i) => {
+            const active = i === selected
+            return (
+              <Card
+                key={i}
+                size="small"
+                onClick={() => setSelected(i)}
+                style={{
+                  marginBottom: 8, cursor: 'pointer',
+                  borderLeft: `3px solid ${TYPE_COLOR[s.type]}`,
+                  background: active ? '#f0f5ff' : undefined,
+                  borderColor: active ? '#1677ff' : undefined,
+                }}
+                styles={{ body: { padding: '8px 12px' } }}
+              >
+                <Row justify="space-between" align="middle" wrap={false}>
+                  <Col flex="auto" style={{ minWidth: 0 }}>
+                    <Typography.Text strong ellipsis style={{ display: 'block' }}>{stepLabel(s)}</Typography.Text>
+                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>{TYPE_LABEL[s.type]}</Typography.Text>
+                  </Col>
+                  <Tag color={TYPE_COLOR[s.type]} style={{ marginInlineEnd: 0 }}>{i + 1}</Tag>
+                </Row>
+              </Card>
+            )
+          })}
+        </div>
+        <Button type="dashed" icon={<PlusOutlined />} block onClick={add} style={{ marginTop: 4 }}>Add step</Button>
+      </Col>
+
+      <Col xs={24} md={15}>
+        <Card size="small" style={{ minHeight: 460 }}>
+          {selected == null || !steps[selected] ? (
+            <Typography.Text type="secondary">Pick a step on the left to edit it, or add one.</Typography.Text>
+          ) : (
+            <TypedStepEditor
+              key={selected}
+              step={steps[selected]}
+              index={selected}
+              total={steps.length}
+              tools={tools}
+              priorSlots={slotsBefore(steps, selected)}
+              priorSteps={stepsBefore(steps, selected)}
+              onChange={(step) => update(selected, step)}
+              onMove={(dir) => move(selected, dir)}
+              onDelete={() => remove(selected)}
+            />
+          )}
+        </Card>
+      </Col>
+    </Row>
+  )
+}

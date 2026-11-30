@@ -16,6 +16,9 @@ import {
   FileTextOutlined,
   MessageOutlined,
   CameraOutlined,
+  RobotOutlined,
+  ApiOutlined,
+  PartitionOutlined,
 } from '@ant-design/icons'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
@@ -53,6 +56,15 @@ const NAV_GROUPS = [
       { key: '/roles', title: 'Roles', icon: <SafetyCertificateOutlined />, module: 'ROLES' },
       { key: '/users', title: 'Users', icon: <UsergroupAddOutlined />, module: 'USERS' },
       { key: '/settings', title: 'Settings', icon: <SettingOutlined />, module: 'SETTINGS' },
+    ],
+  },
+  {
+    key: 'ai',
+    label: 'AI Assistant',
+    items: [
+      { key: '/ai/intents', title: 'Intents', icon: <RobotOutlined />, module: 'SETTINGS' },
+      { key: '/ai/tools', title: 'Tools', icon: <ApiOutlined />, module: 'SETTINGS' },
+      { key: '/ai/flow-builder', title: 'Flow builder', icon: <PartitionOutlined />, module: 'SETTINGS' },
     ],
   },
   {
@@ -166,6 +178,7 @@ export default function AppLayout() {
         collapsible
         collapsed={collapsed}
         onCollapse={setCollapsed}
+        trigger={null}
         // Pinned to the viewport: the nav used to scroll away with the page, leaving a
         // pale gap under it once the content was taller than the screen.
         style={{
