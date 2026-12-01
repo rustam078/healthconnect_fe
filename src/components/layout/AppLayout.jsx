@@ -65,6 +65,7 @@ const NAV_GROUPS = [
       { key: '/ai/intents', title: 'Intents', icon: <RobotOutlined />, module: 'SETTINGS' },
       { key: '/ai/tools', title: 'Tools', icon: <ApiOutlined />, module: 'SETTINGS' },
       { key: '/ai/flow-builder', title: 'Flow builder', icon: <PartitionOutlined />, module: 'SETTINGS' },
+      { key: '/ai/chat', title: 'AI Chat', icon: <MessageOutlined />, module: 'SETTINGS' },
     ],
   },
   {
