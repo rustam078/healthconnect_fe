@@ -31,6 +31,19 @@ export const handleAssistant = (payload, token, sessionId) => {
     .then(unwrap)
 }
 
+// A GET that runs AS the pasted patient token when present, else as the current admin — so the whole
+// chat page (list + history) is scoped to the same user as the conversation.
+const authGet = (path, token) => {
+  if (!token) return axiosClient.get(path)
+  const raw = token.replace(/^Bearer\s+/i, '').trim()
+  return axios.get(`/api/v1${path}`, { headers: { Authorization: `Bearer ${raw}` } }).then(unwrap)
+}
+
+// Chat session list + one session's history (USER + ASSISTANT only) for the test chat sidebar.
+export const getConversations = (token) => authGet('/assistant/conversations', token)
+export const getConversationMessages = (sessionId, token) =>
+  authGet(`/assistant/conversations/${encodeURIComponent(sessionId)}/messages`, token)
+
 // --- Intent flows (new typed model) --- the body IS the raw flow JSON (intent + version live inside it).
 const jsonBody = { headers: { 'Content-Type': 'application/json' } }
 export const getIntentFlows = () => axiosClient.get('/ai-admin/intent-flows')

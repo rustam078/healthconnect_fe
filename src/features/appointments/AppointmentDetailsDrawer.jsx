@@ -264,11 +264,13 @@ export default function AppointmentDetailsDrawer({ open, appointment, doctor, on
         <Descriptions.Item label="Status">
           {a.status ? <Tag color={STATUS_COLOR[a.status] || 'default'}>{a.status}</Tag> : '—'}
         </Descriptions.Item>
+        <Descriptions.Item label="Reason">{detail?.reason || a.reason || '—'}</Descriptions.Item>
       </Descriptions>
 
       {recording && (
         <ConsultationForm
           appointmentId={a.id}
+          reason={detail?.reason ?? a.reason}
           onDone={() => setRecording(false)}
           onCancel={() => setRecording(false)}
         />

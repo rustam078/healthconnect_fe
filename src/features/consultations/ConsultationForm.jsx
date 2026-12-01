@@ -8,7 +8,7 @@ const { TextArea } = Input
 // Records a visit against a live appointment: complaint, diagnosis, notes and any number of
 // prescribed medicines. Saving also completes the appointment (the backend does both in one
 // transaction), so onDone is the caller's cue that the visit is closed.
-export default function ConsultationForm({ appointmentId, onDone, onCancel }) {
+export default function ConsultationForm({ appointmentId, reason, onDone, onCancel }) {
   const { message } = App.useApp()
   const [form] = Form.useForm()
   const create = useCreateConsultation()
@@ -23,7 +23,7 @@ export default function ConsultationForm({ appointmentId, onDone, onCancel }) {
     create.mutate(
       {
         appointmentId,
-        chiefComplaint: values.chiefComplaint,
+        chiefComplaint: reason,
         diagnosis: values.diagnosis,
         notes: values.notes,
         medicines: values.medicines ?? [],
@@ -48,12 +48,8 @@ export default function ConsultationForm({ appointmentId, onDone, onCancel }) {
       </Typography.Text>
 
       <Form form={form} layout="vertical" style={{ marginTop: 12 }}>
-        <Form.Item
-          name="Reason for Visit"
-          label="Reason for Visit"
-          rules={[{ required: true, message: 'What did the patient come in with?' }]}
-        >
-          <TextArea rows={2} placeholder="e.g. Fever and headache for 3 days" />
+        <Form.Item label="Reason for Visit">
+          <TextArea rows={2} value={reason || '—'} disabled />
         </Form.Item>
 
         <Form.Item name="diagnosis" label="Diagnosis">

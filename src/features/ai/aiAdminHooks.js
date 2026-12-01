@@ -36,6 +36,10 @@ export const intents = makeHooks('ai-intents', {
 export const tools = makeHooks('ai-tools', {
   list: api.getTools, create: api.createTool, update: api.updateTool, remove: api.deleteTool,
 })
+// Chat session list for the test-chat sidebar, scoped to the pasted token's user (refreshes after each send).
+export const useConversations = (token) =>
+  useQuery({ queryKey: ['ai-conversations', token || 'admin'], queryFn: () => api.getConversations(token) })
+
 // Intent flows (new typed model): save sends the raw flow JSON string (not an object).
 export const useIntentFlows = () => useQuery({ queryKey: ['ai-intent-flows'], queryFn: api.getIntentFlows })
 export const useSaveIntentFlow = () => {
