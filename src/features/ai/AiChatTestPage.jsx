@@ -217,9 +217,9 @@ function FormattedText({ text }) {
   const flush = () => {
     if (bullets.length) {
       blocks.push(
-        <ol key={`l${blocks.length}`} style={{ margin: '4px 0', paddingLeft: 22 }}>
+        <ul key={`l${blocks.length}`} style={{ margin: '4px 0', paddingLeft: 22, listStyle: 'none' }}>
           {bullets.map((b, i) => <li key={i}>{renderInline(b)}</li>)}
-        </ol>,
+        </ul>,
       )
       bullets = []
     }
