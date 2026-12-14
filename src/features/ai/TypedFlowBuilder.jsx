@@ -19,16 +19,46 @@ function stepLabel(s) {
 const slotsBefore = (steps, i) =>
   steps.slice(0, i).map((s) => (s.type === 'COLLECT' ? s.slot : s.type === 'SELECT' ? s.saveAs : null)).filter(Boolean)
 const stepsBefore = (steps, i) =>
-  steps.slice(0, i).filter((s) => s.type === 'TOOL' && s.id).map((s) => s.id)
+  steps.slice(0, i).filter((s) => s.type === 'TOOL' && s.id).map((s) => ({ id: s.id, tool: s.tool, saveAs: s.saveAs }))
+const stepIdsBefore = (steps, i) =>
+  steps.slice(0, i).filter((s) => s.id).map((s) => s.id)
 
 const NEW_STEP = { id: '', type: 'COLLECT', required: true }
+
+const slug = (v) => String(v || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')
+
+// A readable default id from what the step does (editable afterwards). Empty until the key field is set.
+function deriveId(s) {
+  if (s.type === 'COLLECT') return s.slot ? `collect_${slug(s.slot)}` : ''
+  if (s.type === 'SELECT') return s.saveAs ? `select_${slug(String(s.saveAs).replace(/Id$/, ''))}` : ''
+  if (s.type === 'TOOL') return s.tool ? slug(s.tool) : ''
+  if (s.type === 'CONFIRM') return 'confirm'
+  if (s.type === 'RESPOND') return 'respond'
+  return ''
+}
+
+function uniqueId(base, taken) {
+  if (!base || !taken.has(base)) return base
+  let n = 2
+  while (taken.has(`${base}_${n}`)) n++
+  return `${base}_${n}`
+}
 
 // Two-pane builder for the typed flow: LEFT clickable step list (run order), RIGHT the editor. Arrows
 // reorder; the list order IS the run order.
 export default function TypedFlowBuilder({ steps, onChange, tools }) {
   const [selected, setSelected] = useState(steps.length ? 0 : null)
 
-  const update = (i, step) => onChange(steps.map((s, idx) => (idx === i ? step : s)))
+  const update = (i, step) => {
+    let next = step
+    // Auto-fill a blank id from what the step does, but only when that derived value just changed
+    // (so clearing the id to retype it does not immediately refill). Stays editable.
+    if (!step.id && deriveId(step) && deriveId(step) !== deriveId(steps[i])) {
+      const taken = new Set(steps.filter((_, idx) => idx !== i).map((s) => s.id).filter(Boolean))
+      next = { ...step, id: uniqueId(deriveId(step), taken) }
+    }
+    onChange(steps.map((s, idx) => (idx === i ? next : s)))
+  }
   const move = (i, dir) => {
     const j = i + dir
     if (j < 0 || j >= steps.length) return
@@ -42,7 +72,7 @@ export default function TypedFlowBuilder({ steps, onChange, tools }) {
     setSelected(steps.length > 1 ? Math.max(0, i - 1) : null)
   }
   const add = () => {
-    onChange([...steps, { ...NEW_STEP, id: `step_${steps.length + 1}` }])
+    onChange([...steps, { ...NEW_STEP }])
     setSelected(steps.length)
   }
 
@@ -94,6 +124,7 @@ export default function TypedFlowBuilder({ steps, onChange, tools }) {
               tools={tools}
               priorSlots={slotsBefore(steps, selected)}
               priorSteps={stepsBefore(steps, selected)}
+              priorStepIds={stepIdsBefore(steps, selected)}
               onChange={(step) => update(selected, step)}
               onMove={(dir) => move(selected, dir)}
               onDelete={() => remove(selected)}

@@ -55,7 +55,7 @@ export default function WidgetBody({
       >
         <Statistic
           value={enumLabel(rows[0][columns[0]])}
-          valueStyle={{ fontSize: compact ? 30 : 48, fontWeight: 700, lineHeight: 1.1 }}
+          styles={{ content: { fontSize: compact ? 30 : 48, fontWeight: 700, lineHeight: 1.1 } }}
         />
       </div>
     )
@@ -83,9 +83,9 @@ export default function WidgetBody({
           compact
             ? false
             : {
-                current: page,
-                pageSize,
-                total: total ?? rows.length,
+                current: Math.max(1, page),
+                pageSize: Math.max(1, pageSize),
+                total: Math.max(0, Number(total ?? rows.length) || 0),
                 onChange: onPageChange,
                 showSizeChanger: false,
                 size: 'small',

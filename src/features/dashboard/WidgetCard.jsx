@@ -48,6 +48,7 @@ export default function WidgetCard({ item, editable = false, onRemove, boardFilt
   // layout - so it decides the page size rather than a separate setting that could disagree
   // with it. No blank half-card, no scrollbar, and a taller card simply shows more rows.
   const bodyRef = useRef(null)
+  const fitBoundsRef = useRef({ height: 0, maxFit: Infinity })
   const [rowsThatFit, setRowsThatFit] = useState(5)
   const isTable = item.type === 'TABLE'
 
@@ -57,7 +58,9 @@ export default function WidgetCard({ item, editable = false, onRemove, boardFilt
 
   // Back to page one whenever the rows underneath change meaning: page 7 of an unfiltered
   // list is not page 7 of a filtered one.
-  useEffect(() => setPage(1), [effective, pageSize])
+  useEffect(() => {
+    setPage((prev) => (prev === 1 ? prev : 1))
+  }, [effective, pageSize])
 
   const { data, isLoading, error } = useWidgetData(item.code, pageSize, effective, page, isTable)
   const rows = data?.rows ?? []
@@ -66,11 +69,19 @@ export default function WidgetCard({ item, editable = false, onRemove, boardFilt
     const el = bodyRef.current
     if (!el || !isTable) return undefined
 
+    let rafId = 0
     const measure = () => {
       // The card BODY is what has the height. The wrapper this ref sits on is height:100%
       // inside a flex item, which collapses to its content - it would report no spare room
       // in a card twice as tall as its table.
       const box = el.closest('.ant-card-body') ?? el
+      const available = box.clientHeight
+      if (available <= 0) return
+
+      if (Math.abs(available - fitBoundsRef.current.height) > 2) {
+        fitBoundsRef.current = { height: available, maxFit: Infinity }
+      }
+
       const dataRows = [...el.querySelectorAll('.ant-table-tbody tr')].filter(
         (r) => !r.className.includes('measure-row'),
       )
@@ -92,37 +103,48 @@ export default function WidgetCard({ item, editable = false, onRemove, boardFilt
       // thing that sees the empty half.
       const table = el.querySelector('.ant-table-wrapper')
       if (!table) return
-      const available = box.clientHeight
       const used = table.offsetHeight
       const shown = dataRows.length
 
       if (used > available) {
         const drop = Math.ceil((used - available + TABLE_GUTTER_PX) / rowHeight)
-        setRowsThatFit(Math.max(1, shown - Math.max(1, drop)))
+        const next = Math.max(1, shown - Math.max(1, drop))
+        fitBoundsRef.current.maxFit = Math.min(fitBoundsRef.current.maxFit, Math.max(1, shown - 1))
+        setRowsThatFit((prev) => (prev === next ? prev : next))
         return
       }
-      // Room to spare: grow, leaving the gutter so the last row never sits flush against
-      // the pager.
+      // Room to spare: grow only when the current page actually filled `rowsThatFit` and
+      // never exceed a row count already known to overflow at this card height.
       const spare = available - used - TABLE_GUTTER_PX
-      if (spare >= rowHeight) {
-        setRowsThatFit(shown + Math.floor(spare / rowHeight))
+      if (shown >= rowsThatFit && spare >= rowHeight) {
+        const candidate = shown + Math.floor(spare / rowHeight)
+        const next = Math.min(candidate, fitBoundsRef.current.maxFit)
+        if (next > rowsThatFit) {
+          setRowsThatFit((prev) => (prev === next ? prev : next))
+        }
       }
     }
 
-    measure()
+    const scheduleMeasure = () => {
+      cancelAnimationFrame(rafId)
+      rafId = requestAnimationFrame(measure)
+    }
+
+    scheduleMeasure()
     // Dragging a card's edge changes the height without remounting anything, so the page
     // size follows the box rather than being read once on mount. Row heights settle a beat
     // after the rows render, hence the second look.
-    const settle = setTimeout(measure, 120)
-    const observer = new ResizeObserver(measure)
+    const settle = setTimeout(scheduleMeasure, 120)
+    const observer = new ResizeObserver(scheduleMeasure)
     observer.observe(el.closest('.ant-card-body') ?? el)
     return () => {
+      cancelAnimationFrame(rafId)
       clearTimeout(settle)
       observer.disconnect()
     }
   // rowsThatFit is a dependency ON PURPOSE: each adjustment re-measures, so the count walks
-  // to the right answer instead of stopping after one step. It settles because growing
-  // shrinks the spare room and shrinking removes the overflow.
+  // to the right answer instead of stopping after one step. `fitBoundsRef` prevents
+  // oscillation if row heights change across pages.
   }, [isTable, rows, rowsThatFit])
 
   return (

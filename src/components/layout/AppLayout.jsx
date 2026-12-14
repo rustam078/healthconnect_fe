@@ -19,6 +19,7 @@ import {
   RobotOutlined,
   ApiOutlined,
   PartitionOutlined,
+  ReadOutlined,
 } from '@ant-design/icons'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
@@ -66,6 +67,7 @@ const NAV_GROUPS = [
       { key: '/ai/tools', title: 'Tools', icon: <ApiOutlined />, module: 'SETTINGS' },
       { key: '/ai/flow-builder', title: 'Flow builder', icon: <PartitionOutlined />, module: 'SETTINGS' },
       { key: '/ai/chat', title: 'AI Chat', icon: <MessageOutlined />, module: 'SETTINGS' },
+      { key: '/ai/guide', title: 'Guide', icon: <ReadOutlined />, module: 'SETTINGS' },
     ],
   },
   {

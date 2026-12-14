@@ -39,6 +39,7 @@ export default function IntentFlowBuilderPage() {
   const [steps, setSteps] = useState([])
   const [editingId, setEditingId] = useState(null)
   const [showJson, setShowJson] = useState(false)
+  const [jsonDraft, setJsonDraft] = useState(null)
 
   const toolsSafe = toolList ?? []
 
@@ -70,15 +71,47 @@ export default function IntentFlowBuilderPage() {
     return JSON.stringify(def, null, 2)
   }, [intentName, flowName, version, steps])
 
+  // The JSON panel mirrors the builder until the user edits it (jsonDraft != null), then it is their text.
+  const jsonText = jsonDraft ?? flowJson
+  const jsonError = useMemo(() => {
+    if (jsonDraft == null) return null
+    try { JSON.parse(jsonDraft); return null } catch (e) { return e.message }
+  }, [jsonDraft])
+
+  const formatJson = () => {
+    try { setJsonDraft(JSON.stringify(JSON.parse(jsonText), null, 2)) }
+    catch (e) { message.error('Invalid JSON: ' + e.message) }
+  }
+  const applyJson = () => {
+    let obj
+    try { obj = JSON.parse(jsonText) } catch (e) { message.error('Invalid JSON: ' + e.message); return }
+    if (obj.intent) setIntentName(obj.intent)
+    setFlowName(obj.name ?? '')
+    setVersion(obj.version ?? 1)
+    setSteps(Array.isArray(obj.steps) ? obj.steps : [])
+    setJsonDraft(null)
+    message.success('JSON applied to the builder')
+  }
+
   const problems = useMemo(() => {
     const list = []
     if (!intentName) list.push('Pick an intent.')
     if (steps.length === 0) list.push('Add at least one step.')
-    const ids = new Set()
+    const byId = new Map()
     steps.forEach((s, i) => {
       if (!s.id) list.push(`Step ${i + 1} needs an id.`)
-      else if (ids.has(s.id)) list.push(`Duplicate step id: ${s.id}`)
-      ids.add(s.id)
+      else if (byId.has(s.id)) list.push(`Duplicate step id: ${s.id}`)
+      if (s.id) byId.set(s.id, s)
+    })
+    steps.forEach((s) => {
+      const who = s.id || 'A step'
+      if (s.options?.source === 'STEP_OUTPUT') {
+        const ref = s.options?.step
+        if (!ref) list.push(`${who}: pick the tool step for its options.`)
+        else if (!byId.has(ref)) list.push(`${who}: options step "${ref}" does not exist.`)
+        else if (byId.get(ref).type !== 'TOOL') list.push(`${who}: options step "${ref}" must be a TOOL step.`)
+      }
+      if (s.onEmptyGoTo && !byId.has(s.onEmptyGoTo)) list.push(`${who}: "on empty, go to" step "${s.onEmptyGoTo}" does not exist.`)
     })
     return list
   }, [intentName, steps])
@@ -143,8 +176,31 @@ export default function IntentFlowBuilderPage() {
       )}
 
       {showJson && (
-        <Card size="small" title="Flow JSON" style={{ marginBottom: 16 }}>
-          <pre style={{ margin: 0, maxHeight: 320, overflow: 'auto', fontSize: 12 }}>{flowJson}</pre>
+        <Card
+          size="small"
+          title="Flow JSON (editable — paste & apply)"
+          style={{ marginBottom: 16 }}
+          extra={
+            <Space>
+              <Button size="small" onClick={formatJson}>Format</Button>
+              <Button size="small" type="primary" disabled={!!jsonError} onClick={applyJson}>Apply to builder</Button>
+              {jsonDraft != null && <Button size="small" onClick={() => setJsonDraft(null)}>Reset</Button>}
+            </Space>
+          }
+        >
+          <Input.TextArea
+            value={jsonText}
+            onChange={(e) => setJsonDraft(e.target.value)}
+            autoSize={{ minRows: 10, maxRows: 26 }}
+            spellCheck={false}
+            status={jsonError ? 'error' : undefined}
+            style={{ fontFamily: 'monospace', fontSize: 12 }}
+          />
+          {jsonError && (
+            <Typography.Text type="danger" style={{ fontSize: 12, display: 'block', marginTop: 6 }}>
+              ⚠ Invalid JSON: {jsonError}
+            </Typography.Text>
+          )}
         </Card>
       )}
 
