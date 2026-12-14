@@ -7,7 +7,15 @@ export function toolInputFields(inputSchemaJson) {
     const schema = JSON.parse(inputSchemaJson || '{}')
     const props = schema.properties || {}
     const required = new Set(schema.required || [])
-    return Object.keys(props).map((name) => ({ name, required: required.has(name), type: props[name]?.type }))
+    return Object.keys(props).map((name) => ({
+      name,
+      required: required.has(name),
+      type: props[name]?.type,
+      format: props[name]?.format,
+      enumValues: props[name]?.enum,
+      description: props[name]?.description,
+      default: props[name]?.default,
+    }))
   } catch {
     return []
   }

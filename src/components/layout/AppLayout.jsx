@@ -82,6 +82,7 @@ const NAV_GROUPS = [
     key: 'me',
     label: 'My Health',
     items: [
+      { key: '/me/assistant', title: 'Health Assistant', icon: <RobotOutlined />, module: 'CUSTOMER_PORTAL' },
       { key: '/me/book', title: 'Book Appointment', icon: <CalendarOutlined />, module: 'CUSTOMER_PORTAL' },
       { key: '/me/appointments', title: 'My Appointments', icon: <SolutionOutlined />, module: 'CUSTOMER_PORTAL' },
       { key: '/me/prescriptions', title: 'My Prescriptions', icon: <MedicineBoxOutlined />, module: 'CUSTOMER_PORTAL' },

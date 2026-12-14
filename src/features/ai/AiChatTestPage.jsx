@@ -2,9 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Card, Input, Button, Space, Typography, Tag, App, Row, Col, Empty, Collapse, Switch } from 'antd'
 import { SendOutlined, PlusOutlined } from '@ant-design/icons'
-import { useAssistant, useConversations } from './aiAdminHooks.js'
+import { useSelector } from 'react-redux'
+import { useAssistant, useConversations, intents } from './aiAdminHooks.js'
 import { getConversationMessages } from './aiAdminApi.js'
 import { getErrorMessage } from '../../utils/apiError.js'
+import { selectUser } from '../../store/authSlice.js'
+import { WelcomeGreeting, GREETINGS, FormattedText, useTypewriter } from './chatShared.jsx'
 
 const STATUS_COLOR = { ACTIVE: 'blue', COMPLETED: 'green', FAILED: 'red' }
 
@@ -14,6 +17,8 @@ export default function AiChatTestPage() {
   const { message } = App.useApp()
   const qc = useQueryClient()
   const assistant = useAssistant()
+  const user = useSelector(selectUser)
+  const { data: intentList } = intents.useList()        // enabled intents power the welcome capabilities
   const [token, setToken] = useState(() => localStorage.getItem('aiTestPatientToken') || '')
   const { data: sessions } = useConversations(token)   // list scoped to the pasted token's user
 
@@ -26,7 +31,18 @@ export default function AiChatTestPage() {
   const [stream, setStream] = useState(true)         // stream live progress stages while the reply is built
   const [stage, setStage] = useState(null)           // current progress stage text (when streaming)
   const [, setTick] = useState(0)                    // drives the live "typing" timer
+  const [greetReady, setGreetReady] = useState(false)  // greeting shows after a short "thinking" delay
+  const [greetVariant, setGreetVariant] = useState(() => Math.floor(Math.random() * GREETINGS.length))
   const endRef = useRef(null)
+  const emptyChat = messages.length === 0
+
+  // Hold the greeting back ~3s (show a typing indicator first) so it feels generated, not a static load.
+  useEffect(() => {
+    if (!emptyChat) return undefined
+    setGreetReady(false)
+    const t = setTimeout(() => setGreetReady(true), 3000)
+    return () => clearTimeout(t)
+  }, [emptyChat, sessionId])
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [messages, pending])
 
@@ -57,6 +73,7 @@ export default function AiChatTestPage() {
   const newChat = () => {
     setSessionId(crypto.randomUUID())
     setMessages([])
+    setGreetVariant(Math.floor(Math.random() * GREETINGS.length))   // vary the greeting each new chat
   }
 
   // Reopen a past session: load its transcript (USER + ASSISTANT turns) and switch to it.
@@ -186,10 +203,16 @@ export default function AiChatTestPage() {
           </div>
 
           <div style={{ flex: 1, overflowY: 'auto', background: 'rgba(0,0,0,0.02)', borderRadius: 8, padding: 12 }}>
-            {messages.length === 0 && (
-              <Typography.Text type="secondary">
-                Start the conversation — e.g. “I have chest pain, I want to see a doctor”.
-              </Typography.Text>
+            {emptyChat && pending === 0 && !greetReady && (
+              <TypingIndicator stage="Aapke liye tayyari kar raha hoon…" />
+            )}
+            {emptyChat && pending === 0 && greetReady && (
+              <WelcomeGreeting
+                name={user?.name || user?.username}
+                intro={GREETINGS[greetVariant]}
+                capabilities={(intentList ?? []).filter((i) => i.enabled)}
+                onExample={setInput}
+              />
             )}
             {messages.map((m, i) => <Bubble key={i} m={m} />)}
             {pending > 0 && <TypingIndicator elapsed={elapsedSec} count={pending} stage={stream ? stage : null} />}
@@ -240,41 +263,6 @@ function SessionItem({ s, active, onClick }) {
       </Tag>
     </div>
   )
-}
-
-// Inline **bold** → <strong>; everything else stays plain text.
-function renderInline(text) {
-  return text.split(/(\*\*[^*]+\*\*)/g).filter(Boolean).map((part, i) =>
-    /^\*\*[^*]+\*\*$/.test(part)
-      ? <strong key={i}>{part.slice(2, -2)}</strong>
-      : <span key={i}>{part}</span>,
-  )
-}
-
-// Light formatter for the assistant's reply: render **bold**, and turn "- item" bullet lists into a
-// NUMBERED list so the user can reply with just the number.
-function FormattedText({ text }) {
-  const lines = (text || '').split('\n')
-  const blocks = []
-  let bullets = []
-  const flush = () => {
-    if (bullets.length) {
-      blocks.push(
-        <ul key={`l${blocks.length}`} style={{ margin: '4px 0', paddingLeft: 22, listStyle: 'none' }}>
-          {bullets.map((b, i) => <li key={i}>{renderInline(b)}</li>)}
-        </ul>,
-      )
-      bullets = []
-    }
-  }
-  lines.forEach((line, idx) => {
-    const m = line.match(/^\s*[-*]\s+(.*)/)
-    if (m) { bullets.push(m[1]); return }
-    flush()
-    if (line.trim()) blocks.push(<div key={`d${idx}`}>{renderInline(line)}</div>)
-  })
-  flush()
-  return <>{blocks}</>
 }
 
 // Expandable Phase 1 interpreter debug panel rendered below an assistant reply in the test chat.
@@ -486,24 +474,6 @@ function FlowExecutionPanel({ flow }) {
       style={{ marginTop: 6, background: 'rgba(22,119,255,0.04)', borderRadius: 6 }}
     />
   )
-}
-
-// Reveal text progressively (typewriter). When disabled, returns the full text immediately.
-function useTypewriter(text, enabled) {
-  const [shown, setShown] = useState(enabled ? '' : text)
-  useEffect(() => {
-    if (!enabled) { setShown(text); return undefined }
-    let i = 0
-    setShown('')
-    const step = Math.max(2, Math.ceil((text?.length || 0) / 80))
-    const t = setInterval(() => {
-      i = Math.min(text.length, i + step)
-      setShown(text.slice(0, i))
-      if (i >= text.length) clearInterval(t)
-    }, 25)
-    return () => clearInterval(t)
-  }, [text, enabled])
-  return shown
 }
 
 // One chat bubble; assistant replies are formatted and also show the token usage + interpreter & flow debug of that turn.

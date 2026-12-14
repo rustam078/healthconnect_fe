@@ -1,13 +1,44 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import {
-  Card, Row, Col, Form, Input, Select, Switch, Button, Space, Typography, Divider, Tag, Spin, App,
+  Card, Row, Col, Form, Input, InputNumber, DatePicker, Select, Switch, Segmented,
+  Button, Space, Typography, Divider, Tag, Spin, App,
 } from 'antd'
-import { ArrowLeftOutlined, SaveOutlined, PlayCircleOutlined } from '@ant-design/icons'
+import { ArrowLeftOutlined, SaveOutlined, PlayCircleOutlined, CopyOutlined } from '@ant-design/icons'
+import dayjs from 'dayjs'
 import { tools, useTestTool } from './aiAdminHooks.js'
 import { getErrorMessage } from '../../utils/apiError.js'
 import { jsonRule, beautifyJson } from './jsonUtil.js'
+import { toolInputFields } from './toolSchema.js'
 import CodeField from './CodeField.jsx'
+
+// Build the test payload object from the filled field values (typed, empties skipped).
+function buildPayload(fields, values) {
+  const out = {}
+  for (const f of fields) {
+    const v = values[f.name]
+    if (v === undefined || v === null || v === '') continue
+    out[f.name] = v
+  }
+  return out
+}
+
+// One input control chosen from the schema field's type/format/enum.
+function FieldControl({ field, value, onChange }) {
+  if (field.type === 'boolean') return <Switch checked={!!value} onChange={onChange} />
+  if (field.enumValues) {
+    return <Select style={{ width: '100%' }} allowClear value={value ?? undefined} onChange={onChange}
+      options={field.enumValues.map((e) => ({ value: e, label: String(e) }))} />
+  }
+  if (field.type === 'integer' || field.type === 'number') {
+    return <InputNumber style={{ width: '100%' }} value={value ?? undefined} onChange={onChange} />
+  }
+  if (field.format === 'date') {
+    return <DatePicker style={{ width: '100%' }} value={value ? dayjs(value) : null}
+      onChange={(d) => onChange(d ? d.format('YYYY-MM-DD') : undefined)} />
+  }
+  return <Input value={value ?? ''} onChange={(e) => onChange(e.target.value)} placeholder={field.type || 'text'} />
+}
 
 const DEFAULT_INPUT = '{\n  "type": "object",\n  "properties": {},\n  "required": []\n}'
 const DEFAULT_OUTPUT = '{\n  "type": "object"\n}'
@@ -26,6 +57,8 @@ export default function AiToolEditorPage() {
 
   const [form] = Form.useForm()
   const [testPayload, setTestPayload] = useState('{\n  \n}')
+  const [inputValues, setInputValues] = useState({})
+  const [inputMode, setInputMode] = useState('form')     // 'form' (field inputs) | 'json' (raw payload)
   const [testResult, setTestResult] = useState(null)
   const [testToken, setTestToken] = useState(() => localStorage.getItem('aiTestPatientToken') || '')
   const onTestTokenChange = (value) => {
@@ -37,6 +70,38 @@ export default function AiToolEditorPage() {
     }
   }
   const type = Form.useWatch('type', form) ?? record?.type ?? 'API'
+  const inputSchemaVal = Form.useWatch('inputSchema', form) ?? record?.inputSchema ?? ''
+  const inputFields = useMemo(() => toolInputFields(inputSchemaVal), [inputSchemaVal])
+
+  // Seed each field's schema default (e.g. page=0, size=5) so the user doesn't type pagination values.
+  useEffect(() => {
+    setInputValues((prev) => {
+      const next = { ...prev }
+      let changed = false
+      for (const f of inputFields) {
+        if (f.default !== undefined && next[f.name] === undefined) {
+          next[f.name] = f.default
+          changed = true
+        }
+      }
+      return changed ? next : prev
+    })
+  }, [inputFields])
+
+  const setField = (name, val) => setInputValues((v) => ({ ...v, [name]: val }))
+  const switchToJson = () => {
+    setTestPayload(JSON.stringify(buildPayload(inputFields, inputValues), null, 2))
+    setInputMode('json')
+  }
+  const copyPayload = async () => {
+    const text = inputMode === 'json' ? testPayload : JSON.stringify(buildPayload(inputFields, inputValues), null, 2)
+    try {
+      await navigator.clipboard.writeText(text)
+      message.success('Payload copied')
+    } catch {
+      message.error('Copy failed')
+    }
+  }
 
   if (!isNew && isFetching && !record) {
     return <Spin style={{ display: 'block', marginTop: 80 }} />
@@ -63,11 +128,20 @@ export default function AiToolEditorPage() {
 
   const handleTest = () => {
     let inputs
-    try {
-      inputs = JSON.parse(testPayload || '{}')
-    } catch {
-      message.error('Test payload is not valid JSON')
-      return
+    if (inputMode === 'json') {
+      try {
+        inputs = JSON.parse(testPayload || '{}')
+      } catch {
+        message.error('Payload is not valid JSON')
+        return
+      }
+    } else {
+      const missing = inputFields.filter((f) => f.required && (inputValues[f.name] === undefined || inputValues[f.name] === ''))
+      if (missing.length) {
+        message.error('Please fill required: ' + missing.map((m) => m.name).join(', '))
+        return
+      }
+      inputs = buildPayload(inputFields, inputValues)
     }
     if (testToken.trim()) {
       inputs.__token = testToken.trim() // run the tool's call as this patient
@@ -232,10 +306,39 @@ export default function AiToolEditorPage() {
           />
           <Row gutter={16}>
             <Col xs={24} lg={12}>
-              <Typography.Text type="secondary">Payload (matches input schema)</Typography.Text>
-              <div style={{ marginTop: 6 }}>
-                <CodeField language="json" height="150px" value={testPayload} onChange={setTestPayload} />
-              </div>
+              <Space style={{ width: '100%', justifyContent: 'space-between', marginBottom: 6 }}>
+                <Typography.Text type="secondary">Inputs</Typography.Text>
+                <Space size={6}>
+                  {inputMode === 'json' && (
+                    <Button size="small" type="text" icon={<CopyOutlined />} onClick={copyPayload}>Copy</Button>
+                  )}
+                  <Segmented
+                    size="small"
+                    value={inputMode === 'form' ? 'Form' : 'JSON'}
+                    options={['Form', 'JSON']}
+                    onChange={(v) => (v === 'JSON' ? switchToJson() : setInputMode('form'))}
+                  />
+                </Space>
+              </Space>
+
+              {inputMode === 'json' ? (
+                <CodeField language="json" height="190px" value={testPayload} onChange={setTestPayload} />
+              ) : inputFields.length === 0 ? (
+                <Typography.Text type="secondary">This tool takes no inputs — just click Run.</Typography.Text>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  {inputFields.map((f) => (
+                    <div key={f.name}>
+                      <div style={{ fontSize: 13, marginBottom: 4 }}>
+                        {f.name}
+                        {f.required && <span style={{ color: '#cf1322', marginLeft: 2 }}>*</span>}
+                        {f.type && <Typography.Text type="secondary" style={{ fontSize: 11, marginLeft: 6 }}>{f.type}</Typography.Text>}
+                      </div>
+                      <FieldControl field={f} value={inputValues[f.name]} onChange={(val) => setField(f.name, val)} />
+                    </div>
+                  ))}
+                </div>
+              )}
             </Col>
             <Col xs={24} lg={12}>
               <Typography.Text type="secondary">Result</Typography.Text>

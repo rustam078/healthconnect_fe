@@ -19,6 +19,7 @@ import MyAppointmentsPage from '../features/portal/customer/MyAppointmentsPage.j
 import MyPrescriptionsPage from '../features/portal/customer/MyPrescriptionsPage.jsx'
 import MyReportsPage from '../features/portal/customer/MyReportsPage.jsx'
 import MyProfilePage from '../features/portal/customer/MyProfilePage.jsx'
+import MyAssistantPage from '../features/portal/customer/MyAssistantPage.jsx'
 import ReportsPage from '../features/reports/ReportsPage.jsx'
 import CommunityPage from '../features/community/CommunityPage.jsx'
 import AiIntentsPage from '../features/ai/AiIntentsPage.jsx'
@@ -69,6 +70,7 @@ export const router = createBrowserRouter([
       { path: 'doctor/appointments/:appointmentId', element: gated('DOCTOR_PORTAL', <DoctorAppointmentPage />) },
       { path: 'doctor/patients', element: gated('DOCTOR_PORTAL', <DoctorPatientsPage />) },
       { path: 'doctor/patients/:patientId', element: gated('DOCTOR_PORTAL', <DoctorPatientDetailPage />) },
+      { path: 'me/assistant', element: gated('CUSTOMER_PORTAL', <MyAssistantPage />) },
       { path: 'me/book', element: gated('CUSTOMER_PORTAL', <BookAppointmentPage />) },
       { path: 'me/appointments', element: gated('CUSTOMER_PORTAL', <MyAppointmentsPage />) },
       { path: 'me/prescriptions', element: gated('CUSTOMER_PORTAL', <MyPrescriptionsPage />) },
