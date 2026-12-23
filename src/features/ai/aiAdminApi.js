@@ -44,7 +44,7 @@ export const getConversations = (token) => authGet('/assistant/conversations', t
 export const getConversationMessages = (sessionId, token) =>
   authGet(`/assistant/conversations/${encodeURIComponent(sessionId)}/messages`, token)
 
-// --- Intent flows (new typed model) --- the body IS the raw flow JSON (intent + version live inside it).
+// --- Intent flows (typed model) --- the body IS the raw flow JSON (the intent name lives inside it).
 const jsonBody = { headers: { 'Content-Type': 'application/json' } }
 export const getIntentFlows = () => axiosClient.get('/ai-admin/intent-flows')
 export const createIntentFlow = (json) => axiosClient.post('/ai-admin/intent-flows', json, jsonBody)

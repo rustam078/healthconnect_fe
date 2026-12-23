@@ -3,21 +3,22 @@ import { Row, Col, Card, Button, Typography, Tag, Empty } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import TypedStepEditor, { TYPE_LABEL } from './TypedStepEditor.jsx'
 
-const TYPE_COLOR = { COLLECT: '#1677ff', SELECT: '#722ed1', TOOL: '#52c41a', CONFIRM: '#fa8c16', RESPOND: '#8c8c8c' }
+const TYPE_COLOR = { COLLECT: '#1677ff', SELECT: '#722ed1', LIST: '#13c2c2', TOOL: '#52c41a', CONFIRM: '#fa8c16', RESPOND: '#8c8c8c' }
 
 function stepLabel(s) {
   if (s.type === 'TOOL') return s.tool || 'tool'
   if (s.type === 'COLLECT') return s.slot || 'collect'
   if (s.type === 'SELECT') return s.saveAs || 'select'
+  if (s.type === 'LIST') return s.tool || 'list'
   if (s.type === 'CONFIRM') return 'confirm'
   if (s.type === 'RESPOND') return (s.message || 'reply').slice(0, 24)
   return s.type
 }
 
-// Slots available to steps BEFORE index i (COLLECT.slot + SELECT.saveAs), and prior TOOL step ids (whose
-// output a STEP_OUTPUT reference can read). These drive the editor's slot / step pickers.
+// Slots available to steps BEFORE index i (COLLECT.slot + SELECT/LIST.saveAs), and prior TOOL step ids
+// (whose output a STEP_OUTPUT reference can read). These drive the editor's slot / step pickers.
 const slotsBefore = (steps, i) =>
-  steps.slice(0, i).map((s) => (s.type === 'COLLECT' ? s.slot : s.type === 'SELECT' ? s.saveAs : null)).filter(Boolean)
+  steps.slice(0, i).map((s) => (s.type === 'COLLECT' ? s.slot : (s.type === 'SELECT' || s.type === 'LIST') ? s.saveAs : null)).filter(Boolean)
 const stepsBefore = (steps, i) =>
   steps.slice(0, i).filter((s) => s.type === 'TOOL' && s.id).map((s) => ({ id: s.id, tool: s.tool, saveAs: s.saveAs }))
 const stepIdsBefore = (steps, i) =>
@@ -31,6 +32,7 @@ const slug = (v) => String(v || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, 
 function deriveId(s) {
   if (s.type === 'COLLECT') return s.slot ? `collect_${slug(s.slot)}` : ''
   if (s.type === 'SELECT') return s.saveAs ? `select_${slug(String(s.saveAs).replace(/Id$/, ''))}` : ''
+  if (s.type === 'LIST') return s.tool ? `list_${slug(s.tool)}` : ''
   if (s.type === 'TOOL') return s.tool ? slug(s.tool) : ''
   if (s.type === 'CONFIRM') return 'confirm'
   if (s.type === 'RESPOND') return 'respond'

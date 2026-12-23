@@ -269,8 +269,10 @@ export default function AiToolEditorPage() {
             </Form.Item>
             <Form.Item
               name="outputSchema"
-              label="Output — shape of the response (reference)"
-              rules={[jsonRule]}
+              label="Output — item fields (sirf ye LLM tak jate; baaki trim)"
+              required
+              extra="Sirf wahi fields rakho jo chahiye (response ke baaki fields auto-trim). Time/date pe format:time/date SELECT matching me bhi use hota."
+              rules={[jsonRule, { required: true, message: 'Output schema is required' }]}
             >
               <CodeField language="json" height="160px" />
             </Form.Item>

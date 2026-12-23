@@ -1,23 +1,20 @@
 import { useState } from 'react'
-import { Input, Select, Switch, Space, Button, Typography, Tag, Divider, AutoComplete } from 'antd'
+import { Input, Select, Switch, Space, Button, Typography, Tag, Divider, AutoComplete, Row, Col } from 'antd'
 import { ArrowUpOutlined, ArrowDownOutlined, CloseOutlined, PlusOutlined } from '@ant-design/icons'
 import { toolInputFields, toolOutputFields } from './toolSchema.js'
 
-export const STEP_TYPES = ['COLLECT', 'SELECT', 'TOOL', 'CONFIRM', 'RESPOND']
+export const STEP_TYPES = ['COLLECT', 'SELECT', 'LIST', 'TOOL', 'CONFIRM', 'RESPOND']
 const VALUE_TYPES = ['STRING', 'DATE', 'TIME', 'INTEGER', 'DECIMAL', 'BOOLEAN']
 export const TYPE_LABEL = {
-  COLLECT: 'Collect a value', SELECT: 'Select an option', TOOL: 'Call a tool',
+  COLLECT: 'Collect a value', SELECT: 'Select an option', LIST: 'List (paginated)', TOOL: 'Call a tool',
   CONFIRM: 'Confirm', RESPOND: 'Reply',
 }
-export const TYPE_COLOR = { COLLECT: 'blue', SELECT: 'purple', TOOL: 'green', CONFIRM: 'orange', RESPOND: 'default' }
+export const TYPE_COLOR = { COLLECT: 'blue', SELECT: 'purple', LIST: 'cyan', TOOL: 'green', CONFIRM: 'orange', RESPOND: 'default' }
 const SOURCES = [{ value: 'SLOT' }, { value: 'STEP_OUTPUT' }, { value: 'CONSTANT' }]
 
 const ADV = [
-  { key: 'info', label: 'Info fields & Q&A' },
   { key: 'filter', label: 'Filter / sub-list' },
   { key: 'empty', label: 'Empty handling' },
-  { key: 'recommend', label: 'AI recommendation' },
-  { key: 'time', label: 'Time matching' },
 ]
 const advBox = { background: '#f7f8fa', border: '1px solid #eef0f2', borderRadius: 8, padding: '10px 12px', marginBottom: 12 }
 const advHead = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, fontSize: 13, fontWeight: 500 }
@@ -39,22 +36,17 @@ export default function TypedStepEditor({ step, index, total, tools, priorSlots,
 
   const [openAdv, setOpenAdv] = useState(() => {
     const keys = new Set()
-    if (step.infoFields) keys.add('info')
     if (step.filter || step.childrenPath) keys.add('filter')
     if (step.emptyMessage || step.onEmptyGoTo) keys.add('empty')
-    if (step.recommendation) keys.add('recommend')
-    if (step.valueType) keys.add('time')
     return keys
   })
   const [showPath, setShowPath] = useState(!!step.options?.path)
+  const [showTemplate, setShowTemplate] = useState(!!step.display?.template)
   const addAdv = (k) => setOpenAdv((prev) => new Set(prev).add(k))
   const removeAdv = (k) => {
     setOpenAdv((prev) => { const n = new Set(prev); n.delete(k); return n })
-    if (k === 'info') set({ infoFields: undefined })
-    else if (k === 'filter') set({ filter: undefined, childrenPath: undefined })
+    if (k === 'filter') set({ filter: undefined, childrenPath: undefined })
     else if (k === 'empty') set({ emptyMessage: undefined, onEmptyGoTo: undefined })
-    else if (k === 'recommend') set({ recommendation: undefined })
-    else if (k === 'time') set({ valueType: undefined })
   }
   const setInput = (name, patch) =>
     set({ inputs: { ...s.inputs, [name]: { source: 'SLOT', ...s.inputs?.[name], ...patch } } })
@@ -72,16 +64,20 @@ export default function TypedStepEditor({ step, index, total, tools, priorSlots,
   const sourceOpts = [
     { value: 'STEP_OUTPUT', label: 'Previous tool step' },
     { value: 'CONSTANT', label: 'Fixed list (type the options)' },
-    ...(optSource === 'TOOL' ? [{ value: 'TOOL', label: 'Tool (legacy)' }] : []),
   ]
 
-  // Option fields come from the options' tool — via the referenced prior TOOL step (STEP_OUTPUT) or the
-  // tool itself (legacy) — so label / value / info / sub-list keys can be suggested.
-  const optionTool = optSource === 'TOOL'
-    ? tools.find((t) => t.name === s.options?.tool)
-    : tools.find((t) => t.name === priorSteps.find((p) => p.id === s.options?.step)?.tool)
+  // Option fields come from the referenced prior TOOL step's output — so label / value / info / sub-list
+  // keys ko suggest kar sakein.
+  const optionTool = tools.find((t) => t.name === priorSteps.find((p) => p.id === s.options?.step)?.tool)
   const outFields = optionTool ? toolOutputFields(optionTool.outputSchema) : []
   const keyOpts = outFields.map((v) => ({ value: v }))
+  // Object mode = tool object-list laut raha ho (fields hain) + sub-list nahi. Warna scalar (plain text) -
+  // koi label/value picker nahi (CONSTANT, timing-slots sub-list, ya plain string output). Auto, manual toggle nahi.
+  const isObjectMode = optSource === 'STEP_OUTPUT' && !s.childrenPath && keyOpts.length > 0
+
+  // LIST step apne tool ko seedha call karta hai — uske output fields template/valueKey ke liye suggest karo.
+  const listTool = tools.find((t) => t.name === s.tool)
+  const listKeyOpts = (listTool ? toolOutputFields(listTool.outputSchema) : []).map((v) => ({ value: v }))
 
   return (
     <div>
@@ -100,7 +96,8 @@ export default function TypedStepEditor({ step, index, total, tools, priorSlots,
       <Space style={{ width: '100%' }} styles={{ item: { width: '50%' } }}>
         <div style={{ width: '50%' }}>
           <Label extra="auto-filled, editable · unique in this flow">Step id</Label>
-          <Input value={s.id} onChange={(e) => set({ id: e.target.value })} placeholder="auto from slot / tool" />
+          {/* parent auto-derive id karta hai -> local s.id ke bajaye step.id se bind, taaki turant dikhe (switch ka wait nahi) */}
+          <Input value={step.id} onChange={(e) => set({ id: e.target.value })} placeholder="auto from slot / tool" />
         </div>
         <div style={{ width: '50%' }}>
           <Label>Type</Label>
@@ -116,29 +113,30 @@ export default function TypedStepEditor({ step, index, total, tools, priorSlots,
 
       {type === 'COLLECT' && (
         <>
-          <Label>Slot (what to fill)</Label>
-          <Input value={s.slot} onChange={(e) => set({ slot: e.target.value })} placeholder="symptom" style={{ marginBottom: 12 }} />
-          <Space style={{ width: '100%', marginBottom: 12 }}>
-            <div>
-              <Label>Value type</Label>
-              <Select style={{ width: 160 }} value={s.valueType || 'STRING'} options={VALUE_TYPES.map((v) => ({ value: v }))} onChange={(v) => set({ valueType: v })} />
+          {/* Slot + Value type + Required ek hi row me */}
+          <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end', marginBottom: 12 }}>
+            <div style={{ flex: 1 }}>
+              <Label>Slot (what to fill)</Label>
+              <Input value={s.slot} onChange={(e) => set({ slot: e.target.value })} placeholder="symptom" />
             </div>
             <div>
+              <Label>Value type</Label>
+              <Select style={{ width: 140 }} value={s.valueType || 'STRING'} options={VALUE_TYPES.map((v) => ({ value: v }))} onChange={(v) => set({ valueType: v })} />
+            </div>
+            <div style={{ paddingBottom: 4 }}>
               <Label>Required</Label>
               <Switch checked={s.required !== false} onChange={(v) => set({ required: v })} />
             </div>
-          </Space>
-          <Label>Prompt (shown when the value is missing)</Label>
-          <Input.TextArea rows={2} value={s.prompt} onChange={(e) => set({ prompt: e.target.value })} placeholder="Please describe your health problem." style={{ marginBottom: 12 }} />
-
-          <Label extra="optional — one per line; a random one is shown each time (keep 5+ so it feels natural)">Prompt variants</Label>
+          </div>
+          {/* Ek hi Prompt field — har line ek variant (random dikhta); single line = single prompt */}
+          <Label extra="ek ya zyada — har line ek variant, random dikhta hai">Prompt</Label>
           <Input.TextArea
-            rows={6}
-            value={(s.prompts || []).join('\n')}
-            placeholder={'Which date works for you?\nWhat date would you prefer?\nPlease pick a date for your visit.\nWhen would you like to come in?\nGo ahead and choose a date.'}
+            rows={3}
+            value={(s.prompts && s.prompts.length ? s.prompts : (s.prompt ? [s.prompt] : [])).join('\n')}
+            placeholder={'Please describe your health problem.'}
             onChange={(e) => {
               const arr = e.target.value.split('\n').map((x) => x.trim()).filter(Boolean)
-              set({ prompts: arr.length ? arr : undefined })
+              set({ prompts: arr.length ? arr : undefined, prompt: undefined })
             }}
           />
         </>
@@ -146,92 +144,98 @@ export default function TypedStepEditor({ step, index, total, tools, priorSlots,
 
       {type === 'SELECT' && (
         <>
-          <Space style={{ width: '100%', marginBottom: 12 }}>
-            <div style={{ width: 210 }}>
+          {/* Options from (wide, pehle) + Mode / Save / Required ek row me right side - labels top pe align */}
+          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-start', marginBottom: 12 }}>
+            <div style={{ flex: 1, minWidth: 300 }}>
+              <Label>Options from</Label>
+              <Space wrap>
+                <Select style={{ width: 200 }} value={optSource} options={sourceOpts} onChange={(v) => setNested('options', { source: v })} />
+                {optSource === 'STEP_OUTPUT' && (
+                  <>
+                    <Select showSearch style={{ width: 180 }} value={s.options?.step} options={stepOpts} placeholder="which tool step"
+                      onChange={(v) => setNested('options', { source: 'STEP_OUTPUT', step: v })} />
+                    {showPath ? (
+                      <AutoComplete style={{ width: 170 }} value={s.options?.path} options={keyOpts} placeholder="data.content (nested)" allowClear
+                        onChange={(v) => setNested('options', { path: v || undefined })} />
+                    ) : (
+                      <Button type="link" size="small" style={{ padding: 0 }} onClick={() => setShowPath(true)}>+ sub-field</Button>
+                    )}
+                  </>
+                )}
+                {isConstant && (
+                  <Select mode="tags" tokenSeparators={[',', '\n']} style={{ minWidth: 320 }} value={s.options?.values || []}
+                    placeholder="type each option — comma/Enter se alag, e.g. Male, Female, Other"
+                    onChange={(v) => setNested('options', { values: v.length ? v : undefined })} />
+                )}
+              </Space>
+            </div>
+            <div>
               <Label>Mode</Label>
-              <Select style={{ width: '100%' }} value={s.mode || 'CHOOSE'}
-                options={[{ value: 'SUGGEST', label: 'SUGGEST (AI recommends)' }, { value: 'CHOOSE', label: 'CHOOSE (user picks)' }]}
+              <Select style={{ width: 160 }} value={s.mode || 'CHOOSE'}
+                options={[{ value: 'CHOOSE', label: 'CHOOSE (user picks)' }, { value: 'SUGGEST', label: 'SUGGEST (AI recommends)' }]}
                 onChange={(v) => set({ mode: v })} />
             </div>
-            <div style={{ width: 200 }}>
+            <div>
               <Label>Save as (slot)</Label>
-              <Input value={s.saveAs} onChange={(e) => set({ saveAs: e.target.value })} placeholder="specialtyId" />
+              <Input style={{ width: 160 }} value={s.saveAs} onChange={(e) => set({ saveAs: e.target.value })} placeholder="specialtyId" />
             </div>
-          </Space>
-
-          <Label>Options from</Label>
-          <Space style={{ width: '100%', marginBottom: 12 }} wrap>
-            <Select style={{ width: 210 }} value={optSource} options={sourceOpts} onChange={(v) => setNested('options', { source: v })} />
-            {optSource === 'STEP_OUTPUT' && (
-              <>
-                <Select showSearch style={{ width: 190 }} value={s.options?.step} options={stepOpts} placeholder="which tool step"
-                  onChange={(v) => setNested('options', { source: 'STEP_OUTPUT', step: v })} />
-                {showPath ? (
-                  <AutoComplete style={{ width: 180 }} value={s.options?.path} options={keyOpts} placeholder="data.content (nested)" allowClear
-                    onChange={(v) => setNested('options', { path: v || undefined })} />
-                ) : (
-                  <Button type="link" size="small" style={{ padding: 0 }} onClick={() => setShowPath(true)}>+ sub-field</Button>
-                )}
-              </>
-            )}
-            {isConstant && (
-              <Select mode="tags" style={{ minWidth: 340 }} value={s.options?.values || []}
-                placeholder="type each option, e.g. Male, Female, Other" onChange={(v) => setNested('options', { values: v.length ? v : undefined })} />
-            )}
-            {optSource === 'TOOL' && (
-              <Select showSearch style={{ width: 240 }} value={s.options?.tool} options={toolOpts} placeholder="list_specialties" onChange={(v) => setNested('options', { tool: v })} />
-            )}
-          </Space>
-
-          {!isConstant && !s.childrenPath && (
-            <>
-              <div style={{ marginBottom: 12 }}>
-                <Typography.Text style={{ fontSize: 13 }}>
-                  <Switch size="small" checked={!s.display} onChange={(scalar) => set({ display: scalar ? undefined : { labelKey: '', valueKey: '' } })} style={{ marginRight: 8 }} />
-                  Scalar options (e.g. time strings)
-                </Typography.Text>
+            <div>
+              <Label>Required</Label>
+              <div style={{ height: 32, display: 'flex', alignItems: 'center' }}>
+                <Switch checked={s.required !== false} onChange={(v) => set({ required: v })} />
               </div>
-              {s.display && (
-                <>
-                  <Space style={{ width: '100%', marginBottom: 10 }}>
-                    <div>
-                      <Label extra={s.display?.template ? 'used to match what the user types' : undefined}>Show (label)</Label>
-                      <Select style={{ width: 170 }} value={s.display?.labelKey || undefined} options={keyOpts} placeholder="name" onChange={(v) => setNested('display', { labelKey: v })} showSearch allowClear />
-                    </div>
-                    <div>
-                      <Label>Save value</Label>
-                      <Select style={{ width: 170 }} value={s.display?.valueKey || undefined} options={keyOpts} placeholder="id" onChange={(v) => setNested('display', { valueKey: v })} showSearch allowClear />
-                    </div>
-                  </Space>
-                  <div style={{ marginBottom: 12 }}>
-                    <Label extra="optional — {field} format, changes only how it's shown">Display template</Label>
-                    <Input value={s.display?.template} placeholder="Dr {name} — {qualification} · ₹{consultationFee}"
-                      onChange={(e) => setNested('display', { template: e.target.value || undefined })} />
-                    {keyOpts.length > 0 && (
-                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                        Fields: {keyOpts.map((o) => `{${o.value}}`).join('  ')}
-                      </Typography.Text>
-                    )}
-                  </div>
-                </>
+            </div>
+          </div>
+
+          {/* SUGGEST: bas "based on" slot — AI usi text pe recommend karta (keyword ki zarurat nahi) */}
+          {s.mode === 'SUGGEST' && (
+            <div style={{ marginBottom: 12 }}>
+              <Label extra="jis slot ke text par AI option suggest kare (jaise symptom)">Recommend based on</Label>
+              <Select mode="multiple" style={{ width: '100%' }} value={s.recommendation?.basedOn || []} options={slotOpts}
+                placeholder="appointmentReason"
+                onChange={(v) => set({ recommendation: v.length ? { ...s.recommendation, basedOn: v } : undefined })} />
+            </div>
+          )}
+
+          {/* Object options: ek "Show" (label + extra fields) + "Save value" (id). Scalar auto (CONSTANT /
+              sub-list / plain text) pe kuch nahi — value khud string hota. */}
+          {isObjectMode && (
+            <>
+              {/* Show (kya dikhe + Q&A) aur Save value (kya save ho) ek row me */}
+              <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', marginBottom: 12 }}>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <Label extra="pehla = label, baaki extra + Q&A">Show</Label>
+                  <Select mode="multiple" style={{ width: '100%' }} options={keyOpts} showSearch allowClear
+                    value={[s.display?.labelKey, ...(s.infoFields || [])].filter(Boolean)}
+                    placeholder="name, qualification, consultationFee"
+                    onChange={(v) => {
+                      const [first, ...rest] = v
+                      set({ display: { ...s.display, labelKey: first || undefined }, infoFields: rest.length ? rest : undefined })
+                    }} />
+                </div>
+                <div style={{ width: 200 }}>
+                  <Label extra="save hoga (id)">Save value</Label>
+                  <Select style={{ width: '100%' }} value={s.display?.valueKey || undefined} options={keyOpts} placeholder="doctorId" showSearch allowClear
+                    onChange={(v) => setNested('display', { valueKey: v || undefined })} />
+                </div>
+              </div>
+              {showTemplate ? (
+                <div style={{ marginBottom: 12 }}>
+                  <Label extra="optional — exact format, {field}">Custom format</Label>
+                  <Input value={s.display?.template} placeholder="Dr {name} — {qualification} · ₹{consultationFee}"
+                    onChange={(e) => setNested('display', { template: e.target.value || undefined })} />
+                  {keyOpts.length > 0 && (
+                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                      Fields: {keyOpts.map((o) => `{${o.value}}`).join('  ')}
+                    </Typography.Text>
+                  )}
+                </div>
+              ) : (
+                <Button type="link" size="small" style={{ padding: 0, marginBottom: 12, display: 'block' }} onClick={() => setShowTemplate(true)}>+ Custom format</Button>
               )}
             </>
           )}
 
-          {openAdv.has('info') && !isConstant && (
-            <div style={advBox}>
-              <div style={advHead}><span>Info fields &amp; Q&amp;A</span><CloseOutlined style={{ cursor: 'pointer', color: '#999' }} onClick={() => removeAdv('info')} /></div>
-              <Select mode="tags" style={{ width: '100%' }} value={s.infoFields || []} options={keyOpts}
-                placeholder="qualification, experienceYears, consultationFee" onChange={(v) => set({ infoFields: v.length ? v : undefined })} allowClear />
-            </div>
-          )}
-          {openAdv.has('recommend') && s.mode === 'SUGGEST' && (
-            <div style={advBox}>
-              <div style={advHead}><span>AI recommendation</span><CloseOutlined style={{ cursor: 'pointer', color: '#999' }} onClick={() => removeAdv('recommend')} /></div>
-              <Select mode="multiple" style={{ width: '100%' }} value={s.recommendation?.basedOn || []} options={slotOpts}
-                placeholder="appointmentReason" onChange={(v) => setNested('recommendation', { basedOn: v })} />
-            </div>
-          )}
           {openAdv.has('filter') && !isConstant && (
             <div style={advBox}>
               <div style={advHead}><span>Filter / sub-list</span><CloseOutlined style={{ cursor: 'pointer', color: '#999' }} onClick={() => removeAdv('filter')} /></div>
@@ -249,7 +253,7 @@ export default function TypedStepEditor({ step, index, total, tools, priorSlots,
               </Space>
               {s.childrenPath && (
                 <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block', marginTop: 6 }}>
-                  Sub-items shown as-is. Add &ldquo;Time matching&rdquo; if they are times.
+                  Sub-items (jaise time slots) ko matching ke liye tool ke output schema ka <code>format</code> (time/date) khud handle karta — koi field set nahi karni.
                 </Typography.Text>
               )}
             </div>
@@ -263,27 +267,77 @@ export default function TypedStepEditor({ step, index, total, tools, priorSlots,
               </Space>
             </div>
           )}
-          {openAdv.has('time') && !isConstant && (
-            <div style={advBox}>
-              <div style={advHead}><span>Time matching</span><CloseOutlined style={{ cursor: 'pointer', color: '#999' }} onClick={() => removeAdv('time')} /></div>
-              <Select style={{ width: 160 }} allowClear placeholder="(none)" value={s.valueType} options={VALUE_TYPES.map((v) => ({ value: v }))} onChange={(v) => set({ valueType: v })} />
-            </div>
-          )}
-
           {!isConstant && (
             <div style={{ marginBottom: 12 }}>
               <Typography.Text type="secondary" style={{ fontSize: 13 }}><PlusOutlined /> Add to this step</Typography.Text>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 6 }}>
-                {ADV.filter((a) => !openAdv.has(a.key) && (a.key !== 'recommend' || s.mode === 'SUGGEST')).map((a) => (
+                {ADV.filter((a) => !openAdv.has(a.key)).map((a) => (
                   <Button key={a.key} size="small" onClick={() => addAdv(a.key)}>{a.label}</Button>
                 ))}
               </div>
             </div>
           )}
+        </>
+      )}
 
-          <Typography.Text style={{ fontSize: 13 }}>
-            <Switch size="small" checked={s.required !== false} onChange={(v) => set({ required: v })} style={{ marginRight: 8 }} />Required
-          </Typography.Text>
+      {type === 'LIST' && (
+        <>
+          {/* 1) kya laaye + kaunsi value → 2) kaise dikhe → 3) kahan save + khaali case */}
+          <Row gutter={[12, 12]} align="bottom" style={{ marginBottom: 12 }}>
+            <Col span={12}>
+              <Label extra="page & size → array">Tool (paginated)</Label>
+              <Select showSearch style={{ width: '100%' }} value={s.tool} options={toolOpts} placeholder="get_my_appointments" onChange={(v) => set({ tool: v })} />
+            </Col>
+            <Col span={12}>
+              <Label extra="id field">Save value</Label>
+              <Select style={{ width: '100%' }} value={s.display?.valueKey || undefined} options={listKeyOpts} placeholder="id" showSearch allowClear onChange={(v) => setNested('display', { valueKey: v || undefined })} />
+            </Col>
+          </Row>
+
+          <Row gutter={[12, 12]} align="top" style={{ marginBottom: 12 }}>
+            <Col span={12}>
+              <Label>List header</Label>
+              <Input value={s.message} onChange={(e) => set({ message: e.target.value || undefined })} placeholder="Yeh rahe aapke appointments:" />
+            </Col>
+            <Col span={12}>
+              {/* Show aur Custom format ek hi jagah toggle — dono same template edit karte hain */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                <Label extra={showTemplate ? 'exact {field} format' : 'columns — khud type mat karo'}>
+                  {showTemplate ? 'Custom format' : 'Show'}
+                </Label>
+                <Button type="link" size="small" style={{ padding: 0, fontSize: 12, height: 'auto' }} onClick={() => setShowTemplate((v) => !v)}>
+                  {showTemplate ? '↩ columns' : 'custom format'}
+                </Button>
+              </div>
+              {showTemplate ? (
+                <>
+                  <Input value={s.display?.template} placeholder="Dr. {doctorName} — {startTime} ({status})"
+                    onChange={(e) => setNested('display', { template: e.target.value || undefined })} />
+                  {listKeyOpts.length > 0 && (
+                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                      Fields: {listKeyOpts.map((o) => `{${o.value}}`).join('  ')}
+                    </Typography.Text>
+                  )}
+                </>
+              ) : (
+                <Select mode="multiple" style={{ width: '100%' }} options={listKeyOpts} showSearch allowClear
+                  value={(s.display?.template?.match(/\{(\w+)\}/g) || []).map((t) => t.slice(1, -1))}
+                  placeholder="doctorName, appointmentDate, startTime, status"
+                  onChange={(v) => setNested('display', { template: v.length ? v.map((f) => `{${f}}`).join(' — ') : undefined })} />
+              )}
+            </Col>
+          </Row>
+
+          <Row gutter={[12, 12]} align="bottom" style={{ marginBottom: 12 }}>
+            <Col span={12}>
+              <Label extra="slot">Save as</Label>
+              <Input value={s.saveAs} onChange={(e) => set({ saveAs: e.target.value })} placeholder="selectedAppointmentId" />
+            </Col>
+            <Col span={12}>
+              <Label>Empty message</Label>
+              <Input value={s.emptyMessage} onChange={(e) => set({ emptyMessage: e.target.value || undefined })} placeholder="Abhi aapke paas koi appointment nahi hai." />
+            </Col>
+          </Row>
         </>
       )}
 

@@ -35,7 +35,6 @@ export default function IntentFlowBuilderPage() {
 
   const [intentName, setIntentName] = useState(null)
   const [flowName, setFlowName] = useState('')
-  const [version, setVersion] = useState(1)
   const [steps, setSteps] = useState([])
   const [editingId, setEditingId] = useState(null)
   const [showJson, setShowJson] = useState(false)
@@ -50,7 +49,6 @@ export default function IntentFlowBuilderPage() {
     const parse = (f) => { try { return JSON.parse(f.flowDefinition || '{}') } catch { return null } }
     const hit = (flowList ?? []).map((f) => ({ f, def: parse(f) })).find((x) => x.def?.intent === name)
     setFlowName(hit?.def?.name || name)
-    setVersion(hit?.def?.version || 1)
     setSteps(Array.isArray(hit?.def?.steps) ? hit.def.steps : [])
     setEditingId(hit?.f?.id ?? null)
   }, [flowList])
@@ -65,11 +63,10 @@ export default function IntentFlowBuilderPage() {
     const def = {
       intent: intentName,
       name: flowName || intentName,
-      version: Number(version) || 1,
       steps: steps.map((s) => prune(s) || {}),
     }
     return JSON.stringify(def, null, 2)
-  }, [intentName, flowName, version, steps])
+  }, [intentName, flowName, steps])
 
   // The JSON panel mirrors the builder until the user edits it (jsonDraft != null), then it is their text.
   const jsonText = jsonDraft ?? flowJson
@@ -87,15 +84,53 @@ export default function IntentFlowBuilderPage() {
     try { obj = JSON.parse(jsonText) } catch (e) { message.error('Invalid JSON: ' + e.message); return }
     if (obj.intent) setIntentName(obj.intent)
     setFlowName(obj.name ?? '')
-    setVersion(obj.version ?? 1)
     setSteps(Array.isArray(obj.steps) ? obj.steps : [])
     setJsonDraft(null)
     message.success('JSON applied to the builder')
   }
 
+  // AGENT-mode intents ko flow/steps nahi chahiye — wo LLM + tools se chalte hain.
+  const currentIntent = useMemo(
+    () => (intentList ?? []).find((i) => i.name === intentName),
+    [intentList, intentName],
+  )
+  const isAgentIntent = currentIntent?.mode === 'AGENT'
+
+  // AGENT config (tools + instructions) builder me hi edit ho — intent pick hote hi load.
+  const saveIntent = intents.useSave()
+  const [agentTools, setAgentTools] = useState([])
+  const [agentPrompt, setAgentPrompt] = useState('')
+  useEffect(() => {
+    if (!currentIntent) return
+    setAgentTools(currentIntent.agentTools ? currentIntent.agentTools.split(',').map((t) => t.trim()).filter(Boolean) : [])
+    setAgentPrompt(currentIntent.agentPrompt ?? '')
+  }, [currentIntent])
+
+  // AGENT intent ki config same intents endpoint se save hoti hai (flow JSON nahi).
+  const onSaveAgent = () => {
+    saveIntent.mutate(
+      {
+        id: currentIntent.id,
+        payload: {
+          name: currentIntent.name,
+          description: currentIntent.description,
+          enabled: currentIntent.enabled,
+          mode: 'AGENT',
+          agentTools: agentTools.join(','),
+          agentPrompt: agentPrompt.trim() || null,
+        },
+      },
+      {
+        onSuccess: () => message.success('Agent config saved'),
+        onError: (e) => message.error(getErrorMessage(e)),
+      },
+    )
+  }
+
   const problems = useMemo(() => {
     const list = []
     if (!intentName) list.push('Pick an intent.')
+    if (isAgentIntent) return list // AGENT intent -> koi flow validation nahi
     if (steps.length === 0) list.push('Add at least one step.')
     const byId = new Map()
     steps.forEach((s, i) => {
@@ -114,7 +149,7 @@ export default function IntentFlowBuilderPage() {
       if (s.onEmptyGoTo && !byId.has(s.onEmptyGoTo)) list.push(`${who}: "on empty, go to" step "${s.onEmptyGoTo}" does not exist.`)
     })
     return list
-  }, [intentName, steps])
+  }, [intentName, steps, isAgentIntent])
 
   const onSave = () => {
     if (problems.length) {
@@ -138,8 +173,8 @@ export default function IntentFlowBuilderPage() {
           <Button icon={showJson ? <EyeInvisibleOutlined /> : <EyeOutlined />} onClick={() => setShowJson((v) => !v)}>
             {showJson ? 'Hide JSON' : 'View JSON'}
           </Button>
-          <Button type="primary" icon={<SaveOutlined />} loading={save.isPending} disabled={!intentName} onClick={onSave}>
-            {editingId ? 'Update' : 'Save'}
+          <Button type="primary" icon={<SaveOutlined />} loading={save.isPending || saveIntent.isPending} disabled={!intentName} onClick={isAgentIntent ? onSaveAgent : onSave}>
+            {isAgentIntent || editingId ? 'Update' : 'Save'}
           </Button>
         </Space>
       </Space>
@@ -162,11 +197,6 @@ export default function IntentFlowBuilderPage() {
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>Flow name</Typography.Text>
             <br />
             <Input style={{ width: 220 }} value={flowName} onChange={(e) => setFlowName(e.target.value)} placeholder="Book Appointment" />
-          </div>
-          <div>
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>Version</Typography.Text>
-            <br />
-            <Input type="number" style={{ width: 90 }} value={version} onChange={(e) => setVersion(e.target.value)} min={1} />
           </div>
         </Space>
       </Card>
@@ -204,10 +234,34 @@ export default function IntentFlowBuilderPage() {
         </Card>
       )}
 
-      {intentName ? (
-        <TypedFlowBuilder steps={steps} onChange={setSteps} tools={toolsSafe} />
-      ) : (
+      {!intentName ? (
         <Card><Typography.Text type="secondary">Pick an intent above to start building its flow.</Typography.Text></Card>
+      ) : isAgentIntent ? (
+        <Card size="small" title="Agent config — LLM + tools (koi step flow nahi)">
+          <div style={{ marginBottom: 12 }}>
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>Agent tools</Typography.Text>
+            <br />
+            <Select
+              mode="multiple"
+              style={{ width: '100%' }}
+              value={agentTools}
+              onChange={setAgentTools}
+              options={toolsSafe.map((t) => ({ value: t.name, label: t.name }))}
+              placeholder="list_appointments, get_consultation"
+            />
+          </div>
+          <div>
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>Agent instructions</Typography.Text>
+            <Input.TextArea
+              rows={6}
+              value={agentPrompt}
+              onChange={(e) => setAgentPrompt(e.target.value)}
+              placeholder="is agent ka kaam + rules (blank = default)"
+            />
+          </div>
+        </Card>
+      ) : (
+        <TypedFlowBuilder steps={steps} onChange={setSteps} tools={toolsSafe} />
       )}
     </div>
   )

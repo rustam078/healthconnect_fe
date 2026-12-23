@@ -28,6 +28,7 @@ import AiToolEditorPage from '../features/ai/AiToolEditorPage.jsx'
 import IntentFlowBuilderPage from '../features/ai/IntentFlowBuilderPage.jsx'
 import AiChatTestPage from '../features/ai/AiChatTestPage.jsx'
 import FlowGuidePage from '../features/ai/FlowGuidePage.jsx'
+import AiConceptGuidePage from '../features/ai/AiConceptGuidePage.jsx'
 import NotFoundPage from '../components/common/NotFoundPage.jsx'
 import LoginPage from '../features/auth/LoginPage.jsx'
 import RequireAuth from './RequireAuth.jsx'
@@ -66,6 +67,7 @@ export const router = createBrowserRouter([
       { path: 'ai/flow-builder', element: gated('SETTINGS', <IntentFlowBuilderPage />) },
       { path: 'ai/chat', element: gated('SETTINGS', <AiChatTestPage />) },
       { path: 'ai/guide', element: gated('SETTINGS', <FlowGuidePage />) },
+      { path: 'ai/learn', element: gated('SETTINGS', <AiConceptGuidePage />) },
       { path: 'doctor/schedule', element: gated('DOCTOR_PORTAL', <DoctorSchedulePage />) },
       { path: 'doctor/appointments/:appointmentId', element: gated('DOCTOR_PORTAL', <DoctorAppointmentPage />) },
       { path: 'doctor/patients', element: gated('DOCTOR_PORTAL', <DoctorPatientsPage />) },

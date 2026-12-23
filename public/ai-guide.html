@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HealthConnect AI — Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Kalam:wght@400;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0f1226; --ink:#1f2340; --paper:#fffdf7;
+    --violet:#7c5cff; --pink:#ff5c93; --teal:#18c3b2; --amber:#ffb020; --sky:#36a2ff; --lime:#8bd450;
+    --tech-bg:#0d1117; --tech-card:#161b26; --tech-line:#232b3a; --tech-ink:#c9d4e3; --tech-dim:#8694ad;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:#fff;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+
+  /* ---------- Tabs ---------- */
+  header.top{position:sticky;top:0;z-index:50;background:rgba(15,18,38,.82);backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,255,255,.08)}
+  .top .wrap{display:flex;align-items:center;gap:18px;padding:12px 20px}
+  .brand{font-family:'Caveat';font-size:30px;font-weight:700;background:linear-gradient(90deg,var(--violet),var(--pink),var(--amber));-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
+  .tabs{display:flex;gap:8px;margin-left:auto;background:rgba(255,255,255,.06);padding:5px;border-radius:14px}
+  .tab{border:0;cursor:pointer;font-family:'Inter';font-weight:600;font-size:14px;color:#aab;padding:9px 16px;border-radius:10px;transition:.25s;background:transparent;display:flex;gap:7px;align-items:center}
+  .tab.active{color:#fff;background:linear-gradient(135deg,var(--violet),var(--pink));box-shadow:0 6px 18px rgba(124,92,255,.4)}
+  .panel{display:none;animation:rise .5s ease}
+  .panel.active{display:block}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+  /* ---------- Shared ---------- */
+  .section{padding:54px 0}
+  .eyebrow{font-family:'Caveat';font-size:26px;color:var(--amber)}
+  .reveal{opacity:0;transform:translateY(24px);transition:.7s cubic-bezier(.2,.7,.2,1)}
+  .reveal.in{opacity:1;transform:none}
+
+  /* ---------- TAB 1 : handwritten ---------- */
+  #concept{background:
+     radial-gradient(900px 500px at 10% -5%,rgba(124,92,255,.22),transparent),
+     radial-gradient(800px 500px at 100% 10%,rgba(255,92,147,.18),transparent)}
+  .hero{text-align:center;padding:70px 0 30px}
+  .hero h1{font-family:'Caveat';font-size:clamp(46px,8vw,86px);line-height:.95;margin:0}
+  .hero h1 span{background:linear-gradient(90deg,var(--teal),var(--sky));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p{font-family:'Kalam';font-size:20px;color:#c7cdf0;max-width:620px;margin:16px auto 0}
+  .floaties span{position:absolute;font-size:30px;animation:float 6s ease-in-out infinite;opacity:.8}
+  @keyframes float{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-16px) rotate(8deg)}}
+
+  .hcard{background:var(--paper);color:var(--ink);border-radius:20px;padding:26px;box-shadow:0 18px 40px rgba(0,0,0,.35);position:relative}
+  .hcard::after{content:"";position:absolute;inset:7px;border:2.5px dashed rgba(31,35,64,.22);border-radius:15px;pointer-events:none}
+  .hand{font-family:'Caveat')}
+  h2.hand{font-family:'Caveat';font-size:44px;margin:.1em 0 .3em}
+  .kalam{font-family:'Kalam';line-height:1.6;font-size:17px}
+
+  .pipe{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;align-items:stretch;margin-top:26px}
+  .pbox{flex:1;min-width:150px;background:var(--paper);color:var(--ink);border-radius:16px;padding:18px;text-align:center;position:relative;border:3px solid var(--ink)}
+  .pbox .emo{font-size:34px}
+  .pbox b{font-family:'Caveat';font-size:26px;display:block;margin-top:4px}
+  .pbox small{font-family:'Kalam';color:#555}
+  .arrow{align-self:center;font-family:'Caveat';font-size:40px;color:var(--amber)}
+  .split{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+  .branch{flex:1;min-width:230px}
+
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  @media(max-width:760px){.two{grid-template-columns:1fr}.tabs{margin-left:0}.top .wrap{flex-wrap:wrap}}
+  .mode{border-radius:20px;padding:24px;color:#fff;position:relative;overflow:hidden}
+  .mode.flow{background:linear-gradient(135deg,#1f8f82,#18c3b2)}
+  .mode.agent{background:linear-gradient(135deg,#6a46ff,#b06bff)}
+  .mode h3{font-family:'Caveat';font-size:38px;margin:0}
+  .mode p{font-family:'Kalam';font-size:16px}
+  .mode .tag{display:inline-block;background:rgba(255,255,255,.22);padding:3px 10px;border-radius:30px;font-size:12px;font-weight:600;margin-top:8px}
+
+  .steps6{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:22px}
+  @media(max-width:760px){.steps6{grid-template-columns:1fr}}
+  .scard{background:var(--paper);color:var(--ink);border-radius:18px;padding:18px;border-top:7px solid var(--c);transition:.3s}
+  .scard:hover{transform:translateY(-6px) rotate(-1deg)}
+  .scard .ic{font-size:34px}
+  .scard h4{font-family:'Caveat';font-size:30px;margin:6px 0 2px;color:var(--c)}
+  .scard .kalam{font-size:15px;color:#444}
+  .scard code{font-family:'JetBrains Mono';font-size:11px;background:#eee;padding:1px 6px;border-radius:5px}
+
+  /* comic journey */
+  .journey{display:flex;flex-direction:column;gap:0;margin-top:10px}
+  .jstep{display:flex;gap:16px;align-items:flex-start;padding:10px 0;position:relative}
+  .jbubble{min-width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:24px;color:#fff;font-weight:700;flex-shrink:0;box-shadow:0 6px 14px rgba(0,0,0,.3)}
+  .jtext{font-family:'Kalam';font-size:16px;color:var(--ink);background:var(--paper);border-radius:14px;padding:12px 16px;flex:1;position:relative}
+  .jtext b{font-family:'Caveat';font-size:22px}
+  .jline{position:absolute;left:25px;top:52px;bottom:-10px;width:3px;background:repeating-linear-gradient(var(--amber),var(--amber) 6px,transparent 6px,transparent 12px)}
+
+  .chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+  .chip{background:var(--paper);color:var(--ink);border-radius:30px;padding:8px 16px;font-family:'Kalam';font-weight:700;border:2.5px solid var(--ink)}
+  .chip b{font-family:'Caveat';font-size:20px;color:var(--violet)}
+
+  /* ---------- TAB 2 : technical ---------- */
+  #tech{background:var(--tech-bg);color:var(--tech-ink)}
+  #tech .wrap{padding-top:10px}
+  #tech h2{font-size:28px;font-weight:700;color:#fff;margin:0 0 4px;display:flex;gap:10px;align-items:center}
+  #tech h3{font-size:19px;color:#fff;margin:26px 0 8px}
+  #tech p,#tech li{color:var(--tech-ink);line-height:1.65;font-size:15px}
+  .tcard{background:var(--tech-card);border:1px solid var(--tech-line);border-radius:14px;padding:22px;margin:16px 0}
+  .pill{display:inline-block;font-family:'JetBrains Mono';font-size:12px;font-weight:600;padding:2px 9px;border-radius:7px;margin:2px}
+  .pill.g{background:rgba(24,195,178,.16);color:#3fe0cf}
+  .pill.v{background:rgba(124,92,255,.18);color:#b39bff}
+  .pill.a{background:rgba(255,176,32,.16);color:#ffc658}
+  .pill.p{background:rgba(255,92,147,.16);color:#ff8fb3}
+  table{width:100%;border-collapse:collapse;margin:10px 0;font-size:14px}
+  th,td{text-align:left;padding:9px 11px;border-bottom:1px solid var(--tech-line);vertical-align:top}
+  th{color:#fff;font-weight:600;background:rgba(255,255,255,.03)}
+  td code,.ic-code{font-family:'JetBrains Mono';font-size:12.5px;color:#7fd9ff}
+  pre{background:#0a0e15;border:1px solid var(--tech-line);border-radius:12px;padding:16px;overflow:auto;font-family:'JetBrains Mono';font-size:12.5px;line-height:1.55;color:#cdd7e5}
+  pre .k{color:#ff8fb3}.pre .s{color:#8bd450}
+  .cm{color:#5f6b82}
+  .j-key{color:#7fd9ff}.j-str{color:#8bd450}.j-num{color:#ffc658}.j-punc{color:#8694ad}
+  .note{border-left:3px solid var(--amber);background:rgba(255,176,32,.07);padding:10px 14px;border-radius:0 10px 10px 0;margin:12px 0;font-size:14px}
+  .ok{border-left-color:var(--teal);background:rgba(24,195,178,.08)}
+  .warn{border-left-color:var(--pink);background:rgba(255,92,147,.08)}
+  .toc{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+  .toc a{font-size:13px;color:var(--tech-dim);text-decoration:none;border:1px solid var(--tech-line);padding:5px 11px;border-radius:8px;transition:.2s}
+  .toc a:hover{color:#fff;border-color:var(--violet)}
+  .num{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,var(--violet),var(--pink));color:#fff;font-weight:700;font-size:13px;margin-right:8px}
+  footer{padding:40px 0;text-align:center;color:#6b7490;font-size:13px;border-top:1px solid rgba(255,255,255,.06)}
+
+  /* ---------- mobile responsive ---------- */
+  @media(max-width:640px){
+    .wrap{padding:0 14px}
+    .section{padding:34px 0}
+    .hero{padding:44px 0 18px}
+    .brand{font-size:22px}
+    .top .wrap{gap:10px;padding:10px 14px}
+    .tabs{width:100%;margin-left:0;justify-content:center}
+    .tab{padding:8px 12px;font-size:13px}
+    .tab small{display:none}
+    .pipe,.split{gap:10px}
+    .arrow{font-size:26px;transform:rotate(90deg)}
+    h2.hand{font-size:32px}
+    .hero h1{font-size:clamp(40px,12vw,56px)}
+    .hcard{padding:18px}
+    .hcard::after{inset:5px}
+    #tech h2{font-size:21px}
+    #tech h3{font-size:17px}
+    table{font-size:13px}
+    th,td{padding:7px 8px}
+    pre{font-size:11px;padding:12px}
+    .scard:hover{transform:none}
+    .jbubble{min-width:44px;height:44px;font-size:20px}
+    .jline{left:21px}
+    .toc a{font-size:12px;padding:4px 9px}
+    body{padding-bottom:70px}  /* bottom floating buttons ke liye jagah */
+  }
+  @media(max-width:380px){
+    .pbox{min-width:120px}
+    .chip{font-size:14px;padding:6px 12px}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand">⚕ HealthConnect AI</div>
+    <div class="tabs">
+      <button class="tab active" data-p="concept">🎨 Samjho <small style="opacity:.7">(concept)</small></button>
+      <button class="tab" data-p="tech">⚙️ Banao <small style="opacity:.7">(technical)</small></button>
+    </div>
+  </div>
+</header>
+
+<!-- ============================ TAB 1 : CONCEPT ============================ -->
+<main class="panel active" id="concept">
+  <section id="hero-wrap" style="position:relative;overflow:hidden">
+    <div class="floaties" aria-hidden="true">
+      <span style="left:8%;top:40px">🩺</span><span style="left:85%;top:70px;animation-delay:1s">💬</span>
+      <span style="left:18%;top:200px;animation-delay:2s">📅</span><span style="left:78%;top:220px;animation-delay:1.5s">✨</span>
+    </div>
+    <div class="wrap hero">
+      <h1>AI kaise <span>sochta</span> hai?</h1>
+      <p>HealthConnect ka AI assistant — ek dost jaisa jo user ki baat samajhta hai, sahi doctor dhoondhta hai, aur appointment book kar deta. Yahan bina code ke, picture se samjho.</p>
+    </div>
+  </section>
+
+  <!-- journey of a message -->
+  <section class="section">
+    <div class="wrap reveal">
+      <div class="eyebrow">~ ek message ka safar ~</div>
+      <h2 class="hand" style="color:#fff">User kuch likhta hai… phir kya hota hai?</h2>
+      <div class="pipe">
+        <div class="pbox"><div class="emo">🧑</div><b>User</b><small>"mujhe doctor dikhana hai"</small></div>
+        <div class="arrow">➜</div>
+        <div class="pbox" style="border-color:var(--violet)"><div class="emo">🧠</div><b>Interpreter</b><small>baat ka matlab samajhta hai</small></div>
+        <div class="arrow">➜</div>
+        <div class="pbox" style="border-color:var(--teal)"><div class="emo">🧭</div><b>2 raaste</b><small>neeche dekho ↓</small></div>
+      </div>
+      <div class="split" style="margin-top:18px">
+        <div class="branch pbox" style="border-color:var(--teal)"><div class="emo">📋</div><b>FLOW</b><small>step-by-step form jaisa — fixed sawaal, pakka jawab</small></div>
+        <div class="branch pbox" style="border-color:var(--violet)"><div class="emo">🤖</div><b>AGENT</b><small>AI khud decide karta — tools use karke kaam karta</small></div>
+      </div>
+      <p class="kalam" style="color:#c7cdf0;text-align:center;margin-top:18px">Dono raaste akhir me ek hi cheez dete hain — user ko <b>saaf, madadgaar jawab</b>. 😊</p>
+    </div>
+  </section>
+
+  <!-- intent -->
+  <section class="section">
+    <div class="wrap reveal">
+      <div class="hcard">
+        <div class="eyebrow">concept #1</div>
+        <h2 class="hand">Intent kya hai? 🎯</h2>
+        <p class="kalam"><b style="font-family:Caveat;font-size:24px">Intent = ek "kaam" jo AI kar sakta hai.</b><br>
+        Jaise ek restaurant ka menu — har dish ek intent. HealthConnect me jaise: <b>BOOK_APPOINTMENT</b> (appointment book karo), <b>CANCEL</b>, <b>MY_APPOINTMENTS</b> (meri appointments dikhao). Har intent ka apna naam, description, aur tareeka hota hai.</p>
+        <div class="chips">
+          <div class="chip"><b>BOOK_APPOINTMENT</b> — nayi appointment</div>
+          <div class="chip"><b>GENERAL</b> — aam baat-cheet</div>
+          <div class="chip"><b>MY_APPOINTMENTS</b> — list dikhao</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- mode -->
+  <section class="section">
+    <div class="wrap reveal">
+      <div class="eyebrow">concept #2</div>
+      <h2 class="hand" style="color:#fff">Har intent ka ek "Mode" — FLOW ya AGENT</h2>
+      <div class="two" style="margin-top:14px">
+        <div class="mode flow">
+          <h3>📋 FLOW mode</h3>
+          <p>Ek fixed, step-by-step raasta — jaise form bharna. AI sirf utna hi poochta jitna zaroori, ek-ek karke. <b>Pakka aur predictable.</b></p>
+          <span class="tag">booking jaise zaroori kaam ke liye</span>
+          <p style="font-family:Kalam;margin-top:10px;font-size:15px">reason → specialty → date → doctor → time → confirm → booked ✅</p>
+        </div>
+        <div class="mode agent">
+          <h3>🤖 AGENT mode</h3>
+          <p>AI khud dimaag lagata hai — zaroorat pe <b>tools</b> (API) use karke jawab laata. Baat-cheet jaisa, flexible. </p>
+          <span class="tag">"meri agli appointment kab hai?" jaise sawaal</span>
+          <p style="font-family:Kalam;margin-top:10px;font-size:15px">AI soch ke tool chalata → data laata → jawab deta 🔁</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- step types -->
+  <section class="section">
+    <div class="wrap reveal">
+      <div class="eyebrow">concept #3</div>
+      <h2 class="hand" style="color:#fff">FLOW ke 6 tarah ke steps 🧩</h2>
+      <p class="kalam" style="color:#c7cdf0">Ek flow chhote-chhote steps se banta. Har step ka ek kaam:</p>
+      <div class="steps6">
+        <div class="scard" style="--c:var(--sky)"><div class="ic">❓</div><h4>COLLECT</h4><div class="kalam">User se ek value <b>poochta</b> hai — naam, date, reason.<br><code>slot, prompts</code></div></div>
+        <div class="scard" style="--c:var(--violet)"><div class="ic">👉</div><h4>SELECT</h4><div class="kalam">List me se ek <b>chunwata</b> hai — doctor, time slot.<br><code>options, mode</code></div></div>
+        <div class="scard" style="--c:var(--teal)"><div class="ic">📜</div><h4>LIST</h4><div class="kalam">Cheezein ek list me <b>dikhata</b> hai (page-by-page).<br><code>pageSize, sections</code></div></div>
+        <div class="scard" style="--c:var(--amber)"><div class="ic">🔌</div><h4>TOOL</h4><div class="kalam">Ek <b>API call</b> karta — doctors laao, booking karo.<br><code>tool, saveAs</code></div></div>
+        <div class="scard" style="--c:var(--pink)"><div class="ic">✅</div><h4>CONFIRM</h4><div class="kalam">Likhne se pehle <b>"pakka?"</b> poochta — summary dikha ke.<br><code>summary</code></div></div>
+        <div class="scard" style="--c:var(--lime)"><div class="ic">💬</div><h4>RESPOND</h4><div class="kalam">Aakhri <b>message</b> bolta — "booked ho gaya!"<br><code>message</code></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- booking journey -->
+  <section class="section">
+    <div class="wrap reveal">
+      <div class="hcard">
+        <div class="eyebrow">poora example</div>
+        <h2 class="hand">"Book Appointment" ka safar 🚶</h2>
+        <div class="journey">
+          <div class="jstep"><div class="jbubble" style="background:var(--sky)">1</div><div class="jtext"><b>COLLECT</b> — "Aapko kya takleef hai?" → user: <i>"sir dard"</i> <span class="jline"></span></div></div>
+          <div class="jstep"><div class="jbubble" style="background:var(--amber)">2</div><div class="jtext"><b>TOOL</b> — specialties ki list API se laata (Neurology, ENT…) <span class="jline"></span></div></div>
+          <div class="jstep"><div class="jbubble" style="background:var(--violet)">3</div><div class="jtext"><b>SELECT</b> — "sir dard" se <i>Neurology</i> suggest karta → user haan bolta <span class="jline"></span></div></div>
+          <div class="jstep"><div class="jbubble" style="background:var(--sky)">4</div><div class="jtext"><b>COLLECT</b> — "Kaunsi date chahiye?" → user: <i>"kal"</i> <span class="jline"></span></div></div>
+          <div class="jstep"><div class="jbubble" style="background:var(--amber)">5</div><div class="jtext"><b>TOOL + SELECT</b> — us din ke free doctors + time slots dikhata, user chunta <span class="jline"></span></div></div>
+          <div class="jstep"><div class="jbubble" style="background:var(--pink)">6</div><div class="jtext"><b>CONFIRM</b> — "Dr. Rustam, kal 11am, Neurology — pakka karun?" → haan <span class="jline"></span></div></div>
+          <div class="jstep"><div class="jbubble" style="background:var(--lime)">7</div><div class="jtext"><b>TOOL + RESPOND</b> — booking API chalti → "✅ Aapki appointment book ho gayi!"</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- small concepts -->
+  <section class="section">
+    <div class="wrap reveal">
+      <div class="eyebrow">chhoti baatein jo samajhna zaroori</div>
+      <h2 class="hand" style="color:#fff">Kuch aur shabd 📘</h2>
+      <div class="chips">
+        <div class="chip"><b>Slot</b> — ek khaali jagah jahan value bharti (date, reason)</div>
+        <div class="chip"><b>Hint</b> — user ne pehle hi bol diya ("kal 3pm") → aage use hota</div>
+        <div class="chip"><b>Option</b> — SELECT me ek choice (ek doctor)</div>
+        <div class="chip"><b>Suggest</b> — AI khud best option recommend karta</div>
+        <div class="chip"><b>Tool</b> — ek API/SQL jo asli data laata ya kaam karta</div>
+        <div class="chip"><b>Confirm</b> — koi bhi "likhne" (booking) se pehle permission</div>
+      </div>
+      <p class="kalam" style="color:#c7cdf0;text-align:center;margin-top:24px;font-size:19px">Bas! Itna samajh gaye to <b style="font-family:Caveat;font-size:26px">ab "Banao" tab</b> kholo — wahan se apna khud ka intent bana sakte ho. 👉</p>
+    </div>
+  </section>
+</main>
+
+<!-- ============================ TAB 2 : TECHNICAL ============================ -->
+<main class="panel" id="tech">
+  <section class="section">
+    <div class="wrap">
+      <h2>⚙️ Technical Guide — apna Intent banao &amp; test karo</h2>
+      <p>Ye module <b>config-driven</b> hai: intents, flows aur tools <b>database me data</b> hain (Java code nahi). Naya intent = naya data. Code sirf engine hai jo is data ko chalata.</p>
+      <div class="toc">
+        <a href="#arch">Architecture</a><a href="#entities">Entities</a><a href="#enums">Enums</a>
+        <a href="#steps">Step types + JSON</a><a href="#tools">Tools</a><a href="#actions">Interpreter actions</a>
+        <a href="#create">Naya intent banao</a><a href="#test">Test karo</a><a href="#full">Full example</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="arch" style="padding-top:0">
+    <div class="wrap">
+      <h2>🏛️ Architecture — ek turn ka flow</h2>
+      <div class="tcard">
+<pre><span class="cm">// POST /api/v1/assistant/handle   (header: X-Ai-Session-Id)</span>
+User message
+   │
+   ▼  <b>AssistantTurnService.handle()</b>   <span class="cm">← orchestrator</span>
+   ├─ greeting? → short-circuit
+   ├─ koi AGENT intent already active? → <b>AiAgentService.runTurn()</b> (LLM tool-loop, cap=5)
+   ├─ koi flow active NAHI → <b>OffFlowRouter</b> (chat reply / intent start / agent)
+   └─ flow active → <b>MessageInterpreter</b> → InterpretationResult
+                       │
+                       ▼  <b>FlowExecutionEngine</b>   <span class="cm">← step-by-step engine</span>
+                       └─ StepExecutor (COLLECT/SELECT/LIST/TOOL/CONFIRM/RESPOND)
+                            │ state persist → <b>AiConversationStateService</b>
+                            ▼
+                         AgentReply  → user</pre>
+      </div>
+      <table>
+        <tr><th>Layer</th><th>Package</th><th>Kaam</th></tr>
+        <tr><td><b>Orchestration</b></td><td><code>engine/service</code></td><td>AssistantTurnService (turn), AiAgentService (AGENT loop), LlmService</td></tr>
+        <tr><td><b>Interpreter</b></td><td><code>engine/interpreter</code></td><td>message → structured action; validator guardrail</td></tr>
+        <tr><td><b>Flow engine</b></td><td><code>engine/flow</code> + <code>/step</code></td><td>steps chalata, state rakhta</td></tr>
+        <tr><td><b>Intent/config</b></td><td><code>intent/*</code></td><td>AiIntent, AiIntentFlow, flow JSON model, admin CRUD</td></tr>
+        <tr><td><b>Tools</b></td><td><code>tool/*</code></td><td>API/SQL tool execute + schema validate</td></tr>
+        <tr><td><b>Conversation</b></td><td><code>conversation/*</code></td><td>history + persisted flow state</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section class="section" id="entities" style="padding-top:0">
+    <div class="wrap">
+      <h2>🗄️ Core Entities (DB)</h2>
+
+      <h3><span class="pill v">AiIntent</span> — ek capability</h3>
+      <table>
+        <tr><th>Field</th><th>Type</th><th>Matlab</th></tr>
+        <tr><td><code>name</code></td><td>String (unique)</td><td>e.g. <code>BOOK_APPOINTMENT</code></td></tr>
+        <tr><td><code>description</code></td><td>String</td><td>user kya chahta — router isi se match karta</td></tr>
+        <tr><td><code>mode</code></td><td>AgentMode</td><td><span class="pill g">FLOW</span> ya <span class="pill v">AGENT</span></td></tr>
+        <tr><td><code>enabled</code></td><td>boolean</td><td>on/off</td></tr>
+        <tr><td><code>agentPrompt</code></td><td>TEXT</td><td><b>AGENT mode</b> ka system instruction</td></tr>
+        <tr><td><code>agentTools</code></td><td>String (csv)</td><td><b>AGENT mode</b>: kaunse tools allowed, e.g. <code>list_appointments,get_consultation</code></td></tr>
+      </table>
+
+      <h3><span class="pill v">AiIntentFlow</span> — FLOW-mode intent ka flow</h3>
+      <p>Sirf <b>FLOW</b> intents ke liye. Isme <code>flowDefinition</code> (JSON) hota + <code>active</code> flag. Ek intent ke kai flow versions ho sakte, par <b>active</b> waala ek hi chalta (aur conversation apne <code>flowId</code> se pin rehti).</p>
+
+      <h3><span class="pill a">AiTool</span> — ek API ya SQL</h3>
+      <table>
+        <tr><th>Field</th><th>Matlab</th></tr>
+        <tr><td><code>type</code></td><td><code>API</code> ya <code>SQL</code></td></tr>
+        <tr><td><code>endpoint</code>, <code>httpMethod</code>, <code>baseUrl</code></td><td>API: path (<code>{name}</code> placeholders), GET/POST, host (null = yahi app)</td></tr>
+        <tr><td><code>sqlText</code></td><td>SQL: read-only SELECT (<code>:name</code> params)</td></tr>
+        <tr><td><code>inputSchema</code></td><td>JSON Schema — properties + required (input validate hota)</td></tr>
+        <tr><td><code>outputSchema</code></td><td>JSON Schema — output <b>document + trim</b> karta (sirf ye fields LLM tak jaate)</td></tr>
+        <tr><td><code>resultPath</code></td><td>useful data kahan, e.g. <code>data</code> / <code>data.content</code></td></tr>
+        <tr><td><code>confirmRequired</code></td><td><span class="pill p">true</span> = write tool (booking) — pehle CONFIRM zaroori</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section class="section" id="enums" style="padding-top:0">
+    <div class="wrap">
+      <h2>🔤 Enums (saare allowed values)</h2>
+      <table>
+        <tr><th>Enum</th><th>Values</th><th>Kahan</th></tr>
+        <tr><td><code>StepType</code></td><td><span class="pill v">COLLECT</span><span class="pill v">SELECT</span><span class="pill v">LIST</span><span class="pill v">TOOL</span><span class="pill v">CONFIRM</span><span class="pill v">RESPOND</span></td><td>har flow step</td></tr>
+        <tr><td><code>ValueType</code></td><td><span class="pill g">STRING</span><span class="pill g">DATE</span><span class="pill g">TIME</span><span class="pill g">INTEGER</span><span class="pill g">DECIMAL</span><span class="pill g">BOOLEAN</span></td><td>COLLECT slot ka type</td></tr>
+        <tr><td><code>AgentMode</code></td><td><span class="pill g">FLOW</span><span class="pill v">AGENT</span></td><td>intent ka mode</td></tr>
+        <tr><td><code>SelectMode</code></td><td><span class="pill a">CHOOSE</span><span class="pill a">SUGGEST</span></td><td>SELECT step: seedha chunwao / pehle recommend</td></tr>
+        <tr><td><code>OptionSource</code></td><td><span class="pill p">STEP_OUTPUT</span><span class="pill p">CONSTANT</span></td><td>SELECT options kahan se</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section class="section" id="steps" style="padding-top:0">
+    <div class="wrap">
+      <h2>🧩 Step Types — har ek ka JSON</h2>
+      <p>Ek <code>FlowStep</code> me sab fields optional hain — sirf apne type ke relevant fields bharo. Common: <code>id</code> (unique), <code>type</code>.</p>
+
+      <h3><span class="num">1</span><span class="pill v">COLLECT</span> — value poochna</h3>
+      <table>
+        <tr><th>Field</th><th>Kaam</th></tr>
+        <tr><td><code>slot</code></td><td>value kis naam se save ho (e.g. <code>date</code>)</td></tr>
+        <tr><td><code>valueType</code></td><td>STRING/DATE/TIME/INTEGER… (parse + validate)</td></tr>
+        <tr><td><code>prompts</code></td><td>sawaal ke <b>variants</b> (array) — har baar random uthta (natural lage)</td></tr>
+        <tr><td><code>required</code></td><td>zaroori hai ya nahi</td></tr>
+      </table>
+<pre>{
+  <span class="j-key">"id"</span><span class="j-punc">:</span> <span class="j-str">"collect_date"</span><span class="j-punc">,</span>
+  <span class="j-key">"type"</span><span class="j-punc">:</span> <span class="j-str">"COLLECT"</span><span class="j-punc">,</span>
+  <span class="j-key">"slot"</span><span class="j-punc">:</span> <span class="j-str">"date"</span><span class="j-punc">,</span>
+  <span class="j-key">"valueType"</span><span class="j-punc">:</span> <span class="j-str">"DATE"</span><span class="j-punc">,</span>
+  <span class="j-key">"required"</span><span class="j-punc">:</span> <span class="j-num">true</span><span class="j-punc">,</span>
+  <span class="j-key">"prompts"</span><span class="j-punc">:</span> <span class="j-punc">[</span><span class="j-str">"Kaunsi date chahiye?"</span><span class="j-punc">,</span> <span class="j-str">"Kab aana chahenge?"</span><span class="j-punc">]</span>
+}</pre>
+
+      <h3><span class="num">2</span><span class="pill v">SELECT</span> — list me se chunna</h3>
+      <table>
+        <tr><th>Field</th><th>Kaam</th></tr>
+        <tr><td><code>options</code></td><td><code>{source, step, path, values}</code> — <code>STEP_OUTPUT</code> (pichhle TOOL step ka output) ya <code>CONSTANT</code> (inline <code>values</code>)</td></tr>
+        <tr><td><code>mode</code></td><td><code>CHOOSE</code> (list dikha ke chunwao) / <code>SUGGEST</code> (best ek recommend)</td></tr>
+        <tr><td><code>display</code></td><td><code>{labelKey, valueKey, template}</code> — kaunsa field dikhe / id ban-ne</td></tr>
+        <tr><td><code>saveAs</code></td><td>chuni hui value kis slot me</td></tr>
+        <tr><td><code>filter</code></td><td><code>{field, equals}</code> — options ko pichhle choice se filter (e.g. specialty ke doctors)</td></tr>
+        <tr><td><code>childrenPath</code></td><td>nested list flatten (e.g. doctor ke andar <code>slots</code>)</td></tr>
+        <tr><td><code>infoFields</code></td><td>option ke saath extra detail (qualification, experience)</td></tr>
+        <tr><td><code>recommendation</code></td><td><code>{basedOn, keywords}</code> — SUGGEST ke liye (symptom→specialty)</td></tr>
+        <tr><td><code>emptyMessage</code>, <code>onEmptyGoTo</code></td><td>koi option na mile to message + kis step pe wapas</td></tr>
+      </table>
+<pre>{
+  <span class="j-key">"id"</span><span class="j-punc">:</span> <span class="j-str">"select_doctor"</span><span class="j-punc">,</span>
+  <span class="j-key">"type"</span><span class="j-punc">:</span> <span class="j-str">"SELECT"</span><span class="j-punc">,</span>
+  <span class="j-key">"mode"</span><span class="j-punc">:</span> <span class="j-str">"CHOOSE"</span><span class="j-punc">,</span>
+  <span class="j-key">"options"</span><span class="j-punc">:</span> <span class="j-punc">{</span> <span class="j-key">"source"</span><span class="j-punc">:</span> <span class="j-str">"STEP_OUTPUT"</span><span class="j-punc">,</span> <span class="j-key">"step"</span><span class="j-punc">:</span> <span class="j-str">"find_doctors"</span> <span class="j-punc">},</span>
+  <span class="j-key">"display"</span><span class="j-punc">:</span> <span class="j-punc">{</span> <span class="j-key">"labelKey"</span><span class="j-punc">:</span> <span class="j-str">"name"</span><span class="j-punc">,</span> <span class="j-key">"valueKey"</span><span class="j-punc">:</span> <span class="j-str">"id"</span> <span class="j-punc">},</span>
+  <span class="j-key">"infoFields"</span><span class="j-punc">:</span> <span class="j-punc">[</span><span class="j-str">"qualification"</span><span class="j-punc">,</span> <span class="j-str">"experienceYears"</span><span class="j-punc">],</span>
+  <span class="j-key">"saveAs"</span><span class="j-punc">:</span> <span class="j-str">"doctorId"</span><span class="j-punc">,</span>
+  <span class="j-key">"required"</span><span class="j-punc">:</span> <span class="j-num">true</span>
+}</pre>
+
+      <h3><span class="num">3</span><span class="pill v">TOOL</span> — API/SQL chalana</h3>
+      <table>
+        <tr><th>Field</th><th>Kaam</th></tr>
+        <tr><td><code>tool</code></td><td>kaunsa AiTool (naam se)</td></tr>
+        <tr><td><code>saveAs</code></td><td>tool ka output kis naam se save (aage SELECT isse options leta)</td></tr>
+        <tr><td><code>inputs</code></td><td><code>{param: DataReference}</code> — tool ko kya bhejo (slot/stepOutput se)</td></tr>
+      </table>
+<pre>{ <span class="j-key">"id"</span><span class="j-punc">:</span> <span class="j-str">"find_doctors"</span><span class="j-punc">,</span> <span class="j-key">"type"</span><span class="j-punc">:</span> <span class="j-str">"TOOL"</span><span class="j-punc">,</span>
+  <span class="j-key">"tool"</span><span class="j-punc">:</span> <span class="j-str">"find_available_doctors"</span><span class="j-punc">,</span> <span class="j-key">"saveAs"</span><span class="j-punc">:</span> <span class="j-str">"doctors"</span> }</pre>
+      <div class="note">TOOL step <b>input</b> aksar pichhle slots se auto-resolve hota hai (schema ke param naam = slot naam). Jaise <code>find_available_doctors</code> ko <code>specialtyId</code> + <code>date</code> chahiye — wo already collected hain.</div>
+
+      <h3><span class="num">4</span><span class="pill v">CONFIRM</span> — likhne se pehle "pakka?"</h3>
+      <table><tr><th>Field</th><th>Kaam</th></tr>
+        <tr><td><code>summary</code></td><td>konse slots dikha ke confirm karna (e.g. doctor, date, time)</td></tr>
+        <tr><td><code>requiresConfirmation</code></td><td>true</td></tr></table>
+<pre>{ <span class="j-key">"id"</span><span class="j-punc">:</span> <span class="j-str">"confirm_appointment"</span><span class="j-punc">,</span> <span class="j-key">"type"</span><span class="j-punc">:</span> <span class="j-str">"CONFIRM"</span><span class="j-punc">,</span>
+  <span class="j-key">"summary"</span><span class="j-punc">:</span> <span class="j-punc">[</span><span class="j-str">"specialtyId"</span><span class="j-punc">,</span> <span class="j-str">"doctorId"</span><span class="j-punc">,</span> <span class="j-str">"date"</span><span class="j-punc">,</span> <span class="j-str">"startTime"</span><span class="j-punc">]</span> }</pre>
+
+      <h3><span class="num">5</span><span class="pill v">LIST</span> — paginated list dikhana</h3>
+      <table><tr><th>Field</th><th>Kaam</th></tr>
+        <tr><td><code>fromStep</code></td><td>kis step ka output list karna</td></tr>
+        <tr><td><code>pageSize</code></td><td>ek page me kitne items</td></tr>
+        <tr><td><code>sections</code></td><td>list ko sections me baantna (<code>ListSection</code>)</td></tr></table>
+
+      <h3><span class="num">6</span><span class="pill v">RESPOND</span> — aakhri message</h3>
+<pre>{ <span class="j-key">"id"</span><span class="j-punc">:</span> <span class="j-str">"booking_success"</span><span class="j-punc">,</span> <span class="j-key">"type"</span><span class="j-punc">:</span> <span class="j-str">"RESPOND"</span><span class="j-punc">,</span>
+  <span class="j-key">"message"</span><span class="j-punc">:</span> <span class="j-str">"✅ Aapki appointment book ho gayi!"</span> }</pre>
+    </div>
+  </section>
+
+  <section class="section" id="tools" style="padding-top:0">
+    <div class="wrap">
+      <h2>🔌 Tools — API &amp; SQL</h2>
+      <p>Tools asli kaam karte hain — data laana ya likhna. TOOL steps (FLOW) aur AGENT loop dono inhe use karte.</p>
+<pre><span class="cm">// API tool — GET doctors</span>
+{
+  <span class="j-key">"name"</span><span class="j-punc">:</span> <span class="j-str">"find_available_doctors"</span><span class="j-punc">,</span>
+  <span class="j-key">"type"</span><span class="j-punc">:</span> <span class="j-str">"API"</span><span class="j-punc">,</span> <span class="j-key">"httpMethod"</span><span class="j-punc">:</span> <span class="j-str">"GET"</span><span class="j-punc">,</span>
+  <span class="j-key">"endpoint"</span><span class="j-punc">:</span> <span class="j-str">"/api/v1/customer-portal/available-doctors?specialtyId={specialtyId}&amp;date={date}"</span><span class="j-punc">,</span>
+  <span class="j-key">"resultPath"</span><span class="j-punc">:</span> <span class="j-str">"data"</span><span class="j-punc">,</span>
+  <span class="j-key">"inputSchema"</span><span class="j-punc">:</span> <span class="j-str">"{...specialtyId:integer, date:date...}"</span><span class="j-punc">,</span>
+  <span class="j-key">"outputSchema"</span><span class="j-punc">:</span> <span class="j-str">"{...id, name, slots[]...}"</span>
+}
+<span class="cm">// Write tool → confirmRequired:true</span>
+{ <span class="j-key">"name"</span><span class="j-punc">:</span> <span class="j-str">"book_appointment"</span><span class="j-punc">,</span> <span class="j-key">"type"</span><span class="j-punc">:</span> <span class="j-str">"API"</span><span class="j-punc">,</span> <span class="j-key">"httpMethod"</span><span class="j-punc">:</span> <span class="j-str">"POST"</span><span class="j-punc">,</span> <span class="j-key">"confirmRequired"</span><span class="j-punc">:</span> <span class="j-num">true</span> }</pre>
+      <div class="note ok"><b>outputSchema</b> sirf document hi nahi karta — output ko <b>trim</b> bhi karta: sirf wahi item-fields LLM/SELECT tak jaate jo schema me likhe. Isse token bachta aur noise kam.</div>
+      <div class="note warn"><b>SQL tools</b> abhi read-only SELECT ke liye. Asli read-only guarantee ke liye read-only DB account use karo (keyword-guard sirf best-effort hai).</div>
+    </div>
+  </section>
+
+  <section class="section" id="actions" style="padding-top:0">
+    <div class="wrap">
+      <h2>🧠 Interpreter Actions</h2>
+      <p>Har user message ko interpreter in me se ek action banata (fir engine handle karta):</p>
+      <table>
+        <tr><th>Action</th><th>Kab</th></tr>
+        <tr><td><code>START_INTENT</code></td><td>naya intent shuru (off-flow)</td></tr>
+        <tr><td><code>PROVIDE_INPUT</code></td><td>COLLECT ka jawab diya</td></tr>
+        <tr><td><code>SELECT_OPTION</code></td><td>SELECT me option chuna</td></tr>
+        <tr><td><code>ACCEPT_SUGGESTION</code> / <code>REJECT_SUGGESTION</code></td><td>SUGGEST ko haan/na</td></tr>
+        <tr><td><code>CONFIRM_ACTION</code> / <code>DECLINE_ACTION</code></td><td>CONFIRM pe haan/na</td></tr>
+        <tr><td><code>CHANGE_VALUE</code></td><td>pehle diya value badalna ("doctor change karo")</td></tr>
+        <tr><td><code>SWITCH_INTENT</code></td><td>beech me doosra intent</td></tr>
+        <tr><td><code>ASK_QUESTION</code></td><td>beech me sawaal (grounded answer, flow wahi rehta)</td></tr>
+        <tr><td><code>CANCEL_FLOW</code></td><td>"bas / cancel"</td></tr>
+        <tr><td><code>UNKNOWN</code></td><td>samajh nahi aaya → re-prompt</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section class="section" id="create" style="padding-top:0">
+    <div class="wrap">
+      <h2>🛠️ Naya Intent kaise banaye</h2>
+
+      <h3><span class="pill g">FLOW</span> intent (step-by-step)</h3>
+      <p><span class="num">1</span>Agar koi API/SQL chahiye → pehle <b>tools</b> banao &nbsp;<code>POST /api/v1/ai-admin/tools</code></p>
+      <p><span class="num">2</span><b>Intent</b> banao (mode FLOW) &nbsp;<code>POST /api/v1/ai-admin/intents</code></p>
+<pre>{ <span class="j-key">"name"</span><span class="j-punc">:</span> <span class="j-str">"CANCEL_APPOINTMENT"</span><span class="j-punc">,</span>
+  <span class="j-key">"description"</span><span class="j-punc">:</span> <span class="j-str">"cancel an existing appointment"</span><span class="j-punc">,</span>
+  <span class="j-key">"mode"</span><span class="j-punc">:</span> <span class="j-str">"FLOW"</span> }</pre>
+      <p><span class="num">3</span><b>Flow definition</b> (steps JSON) banao + active karo &nbsp;<code>POST /api/v1/ai-admin/intent-flows</code></p>
+      <p><span class="num">4</span>Test &nbsp;<code>POST /api/v1/assistant/handle</code> (neeche ↓)</p>
+
+      <h3><span class="pill v">AGENT</span> intent (LLM tool-loop)</h3>
+      <p>Flow nahi — bas <b>agentPrompt</b> + <b>agentTools</b> do. AI khud decide karta.</p>
+<pre>{ <span class="j-key">"name"</span><span class="j-punc">:</span> <span class="j-str">"MY_APPOINTMENTS"</span><span class="j-punc">,</span>
+  <span class="j-key">"description"</span><span class="j-punc">:</span> <span class="j-str">"answer questions about the user's appointments"</span><span class="j-punc">,</span>
+  <span class="j-key">"mode"</span><span class="j-punc">:</span> <span class="j-str">"AGENT"</span><span class="j-punc">,</span>
+  <span class="j-key">"agentPrompt"</span><span class="j-punc">:</span> <span class="j-str">"Tum user ki appointments ke sawaal... tools se data lao, invent mat karo."</span><span class="j-punc">,</span>
+  <span class="j-key">"agentTools"</span><span class="j-punc">:</span> <span class="j-str">"list_appointments,get_consultation"</span> }</pre>
+      <div class="note">Seed me example: <code>AiIntentDataInitializer</code>, <code>AiIntentFlowDataInitializer</code>, <code>AiToolDataInitializer</code> — ye startup pe default intents/flows/tools daalte. Naya seed waha bhi add kar sakte, ya runtime pe admin API se.</div>
+    </div>
+  </section>
+
+  <section class="section" id="test" style="padding-top:0">
+    <div class="wrap">
+      <h2>🧪 Test karo</h2>
+      <p>Ek session id apne aap banta (header). Har message bhejo, reply dekho:</p>
+<pre><span class="cm"># turn 1</span>
+curl -X POST http://localhost:8080/api/v1/assistant/handle \
+  -H <span class="j-str">"Content-Type: application/json"</span> \
+  -H <span class="j-str">"X-Ai-Session-Id: test-123"</span> \
+  -d <span class="j-str">'{"question":"mujhe appointment book karni hai"}'</span>
+
+<span class="cm"># turn 2 (same session id) — flow aage badhega</span>
+  ... -H <span class="j-str">"X-Ai-Session-Id: test-123"</span> -d <span class="j-str">'{"question":"sir dard hai"}'</span></pre>
+      <p>Reply me milta: <code>reply</code> (text), <code>flowExecution</code> (step/status), <code>interpreterDebug</code> (konsa action), token counts. Ek tool seedha chalana ho → <code>POST /api/v1/assistant/tool</code>.</p>
+    </div>
+  </section>
+
+  <section class="section" id="full" style="padding-top:0">
+    <div class="wrap">
+      <h2>📦 Full example — BOOK_APPOINTMENT</h2>
+      <p>Ye asli seed flow hai (annotated). Dhyaan do kaise TOOL → SELECT jude hain (<code>saveAs</code> ↔ <code>options.step</code>):</p>
+<pre>{
+  <span class="j-key">"intent"</span><span class="j-punc">:</span> <span class="j-str">"BOOK_APPOINTMENT"</span><span class="j-punc">,</span> <span class="j-key">"name"</span><span class="j-punc">:</span> <span class="j-str">"Book Appointment"</span><span class="j-punc">,</span>
+  <span class="j-key">"steps"</span><span class="j-punc">:</span> <span class="j-punc">[</span>
+    <span class="cm">// 1. reason poocho</span>
+    { <span class="j-key">"id"</span><span class="j-punc">:</span><span class="j-str">"collect_appointment_reason"</span>, <span class="j-key">"type"</span><span class="j-punc">:</span><span class="j-str">"COLLECT"</span>, <span class="j-key">"slot"</span><span class="j-punc">:</span><span class="j-str">"appointmentReason"</span>,
+      <span class="j-key">"valueType"</span><span class="j-punc">:</span><span class="j-str">"STRING"</span>, <span class="j-key">"required"</span><span class="j-punc">:</span><span class="j-num">true</span>, <span class="j-key">"prompts"</span><span class="j-punc">:</span>[<span class="j-str">"Aapko kya takleef hai?"</span>, ...] },
+    <span class="cm">// 2. specialties laao (TOOL)</span>
+    { <span class="j-key">"id"</span><span class="j-punc">:</span><span class="j-str">"find_specialties"</span>, <span class="j-key">"type"</span><span class="j-punc">:</span><span class="j-str">"TOOL"</span>, <span class="j-key">"tool"</span><span class="j-punc">:</span><span class="j-str">"list_specialties"</span>, <span class="j-key">"saveAs"</span><span class="j-punc">:</span><span class="j-str">"specialties"</span> },
+    <span class="cm">// 3. specialty suggest karo (reason ke keywords se)</span>
+    { <span class="j-key">"id"</span><span class="j-punc">:</span><span class="j-str">"select_specialty"</span>, <span class="j-key">"type"</span><span class="j-punc">:</span><span class="j-str">"SELECT"</span>, <span class="j-key">"mode"</span><span class="j-punc">:</span><span class="j-str">"SUGGEST"</span>,
+      <span class="j-key">"options"</span><span class="j-punc">:</span>{<span class="j-key">"source"</span><span class="j-punc">:</span><span class="j-str">"STEP_OUTPUT"</span>,<span class="j-key">"step"</span><span class="j-punc">:</span><span class="j-str">"find_specialties"</span>},
+      <span class="j-key">"recommendation"</span><span class="j-punc">:</span>{<span class="j-key">"basedOn"</span><span class="j-punc">:</span>[<span class="j-str">"appointmentReason"</span>]},
+      <span class="j-key">"display"</span><span class="j-punc">:</span>{<span class="j-key">"labelKey"</span><span class="j-punc">:</span><span class="j-str">"name"</span>,<span class="j-key">"valueKey"</span><span class="j-punc">:</span><span class="j-str">"id"</span>}, <span class="j-key">"saveAs"</span><span class="j-punc">:</span><span class="j-str">"specialtyId"</span> },
+    <span class="cm">// 4. date poocho</span>
+    { <span class="j-key">"id"</span><span class="j-punc">:</span><span class="j-str">"collect_date"</span>, <span class="j-key">"type"</span><span class="j-punc">:</span><span class="j-str">"COLLECT"</span>, <span class="j-key">"slot"</span><span class="j-punc">:</span><span class="j-str">"date"</span>, <span class="j-key">"valueType"</span><span class="j-punc">:</span><span class="j-str">"DATE"</span>, ... },
+    <span class="cm">// 5. us din ke doctors (TOOL, inputs = specialtyId + date auto)</span>
+    { <span class="j-key">"id"</span><span class="j-punc">:</span><span class="j-str">"find_doctors"</span>, <span class="j-key">"type"</span><span class="j-punc">:</span><span class="j-str">"TOOL"</span>, <span class="j-key">"tool"</span><span class="j-punc">:</span><span class="j-str">"find_available_doctors"</span>, <span class="j-key">"saveAs"</span><span class="j-punc">:</span><span class="j-str">"doctors"</span> },
+    <span class="cm">// 6. doctor chunwao  // 7. time chunwao (doctor ke slots childrenPath se)</span>
+    { <span class="j-key">"id"</span><span class="j-punc">:</span><span class="j-str">"select_doctor"</span>, <span class="j-key">"type"</span><span class="j-punc">:</span><span class="j-str">"SELECT"</span>, ... },
+    { <span class="j-key">"id"</span><span class="j-punc">:</span><span class="j-str">"select_time"</span>, <span class="j-key">"type"</span><span class="j-punc">:</span><span class="j-str">"SELECT"</span>, <span class="j-key">"childrenPath"</span><span class="j-punc">:</span><span class="j-str">"slots"</span>, ... },
+    <span class="cm">// 8. confirm  // 9. book (write tool)  // 10. success message</span>
+    { <span class="j-key">"id"</span><span class="j-punc">:</span><span class="j-str">"confirm_appointment"</span>, <span class="j-key">"type"</span><span class="j-punc">:</span><span class="j-str">"CONFIRM"</span>, <span class="j-key">"summary"</span><span class="j-punc">:</span>[...] },
+    { <span class="j-key">"id"</span><span class="j-punc">:</span><span class="j-str">"book_appointment"</span>, <span class="j-key">"type"</span><span class="j-punc">:</span><span class="j-str">"TOOL"</span>, <span class="j-key">"tool"</span><span class="j-punc">:</span><span class="j-str">"book_appointment"</span> },
+    { <span class="j-key">"id"</span><span class="j-punc">:</span><span class="j-str">"booking_success"</span>, <span class="j-key">"type"</span><span class="j-punc">:</span><span class="j-str">"RESPOND"</span>, <span class="j-key">"message"</span><span class="j-punc">:</span><span class="j-str">"✅ Booked!"</span> }
+  <span class="j-punc">]</span>
+}</pre>
+      <div class="note ok"><b>Golden rule:</b> TOOL step ka <code>saveAs</code> = agle SELECT ke <code>options.step</code>. Isi tarah data ek step se dusre me behta hai. Slots (<code>specialtyId, date, doctorId, startTime</code>) aage ke TOOL/CONFIRM me apne aap pahunch jaate.</div>
+    </div>
+  </section>
+
+  <footer>HealthConnect AI · config-driven appointment agent · FLOW + AGENT + Interpreter<br>Guide auto-generated from the codebase. Har concept code se verify kiya gaya. 🤖</footer>
+</main>
+
+<script>
+  // tabs
+  const tabs=[...document.querySelectorAll('.tab')], panels=[...document.querySelectorAll('.panel')];
+  tabs.forEach(t=>t.addEventListener('click',()=>{
+    tabs.forEach(x=>x.classList.remove('active')); panels.forEach(p=>p.classList.remove('active'));
+    t.classList.add('active'); document.getElementById(t.dataset.p).classList.add('active');
+    window.scrollTo({top:0,behavior:'smooth'});
+  }));
+  // reveal on scroll
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('in')}),{threshold:.12});
+  document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+  // smooth toc
+  document.querySelectorAll('.toc a').forEach(a=>a.addEventListener('click',ev=>{
+    ev.preventDefault();document.querySelector(a.getAttribute('href')).scrollIntoView({behavior:'smooth',block:'start'});
+  }));
+</script>
+</body>
+</html>
